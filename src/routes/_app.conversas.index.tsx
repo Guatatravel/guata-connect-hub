@@ -68,12 +68,21 @@ function ConversasPage() {
   });
   const pauseMut = useMutation({
     mutationFn: (paused: boolean) => pauseFn({ data: { paused } }),
+    onMutate: async (paused) => {
+      await qc.cancelQueries({ queryKey: ["meta-ajuda-status"] });
+      const previous = qc.getQueryData(["meta-ajuda-status"]);
+      qc.setQueryData(["meta-ajuda-status"], (old: typeof metaStatus) => old ? { ...old, botPaused: paused } : old);
+      return { previous };
+    },
     onSuccess: (r) => {
       toast.success(r.botPaused ? "BOT pausado — só humano" : "BOT reativado");
       qc.invalidateQueries({ queryKey: ["meta-ajuda-status"] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
     },
-    onError: (e: Error) => toast.error(e.message || "Não foi possível alterar a pausa"),
+    onError: (e: Error, _paused, context) => {
+      if (context) qc.setQueryData(["meta-ajuda-status"], context.previous);
+      toast.error(e.message || "Não foi possível alterar a pausa");
+    },
   });
   const markAllSeen = useMutation({
     mutationFn: () => api.markAllConversationsSeen(),
@@ -82,7 +91,11 @@ function ConversasPage() {
         r.updated ? `${r.updated} conversa(s) marcada(s) como vista(s)` : "Nada pendente para marcar",
       );
       qc.invalidateQueries({ queryKey: ["conversations"] });
+      qc.setQueriesData<Conversation[]>({ queryKey: ["conversations"] }, old => old?.map(c => ({ ...c, unseen: false, needsAttention: false })));
       qc.invalidateQueries({ queryKey: ["unread-counts"] });
+      qc.invalidateQueries({ queryKey: ["triagens"] });
+      qc.invalidateQueries({ queryKey: ["open-triage"] });
+      qc.invalidateQueries({ queryKey: ["dashboard-stats"] });
     },
     onError: () => toast.error("Não foi possível marcar como vistas"),
   });
@@ -185,19 +198,18 @@ function ConversasPage() {
   ];
 
   const serviceCount = metaStatus?.serviceCount ?? 0;
-  const freeTier = metaStatus?.freeTier ?? 1000;
   const botPaused = Boolean(metaStatus?.botPaused);
 
   return (
     <div className="space-y-4 w-full max-w-3xl mx-auto">
-      <Card className="p-4 space-y-3 border-dashed">
+      <section className="py-3 space-y-3 border-b">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
             <Label htmlFor="pause-bot-conversas" className="text-sm font-medium">
               Pausar BOT (só humano)
             </Label>
             <p className="text-xs text-muted-foreground">
-              Com pausa ligada, o BOT não responde. Atenda no celular (grátis na Meta) ou no painel.
+              {botPaused ? "Pausado até você reativar. A equipe atende pelo celular ou painel." : "Ativo. Ao pausar, todas as conversas ficam com a equipe."}
             </p>
           </div>
           <Switch
@@ -209,24 +221,14 @@ function ConversasPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground border-t pt-3">
           <span>Mensagens pela plataforma este mês:</span>
-          <Badge
-            variant={
-              serviceCount >= freeTier
-                ? "destructive"
-                : serviceCount >= freeTier * 0.8
-                  ? "secondary"
-                  : "outline"
-            }
-          >
-            {serviceCount} de {freeTier} grátis (estimativa)
-          </Badge>
+          <Badge variant="outline">{serviceCount} envios estimados</Badge>
           <Link to="/meta-ajuda" className="underline text-foreground">
             Entender Meta × plataforma
           </Link>
         </div>
-      </Card>
+      </section>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl font-semibold text-primary">Conversas</h1>
         <div className="flex items-center gap-2">
           {selectMode ? (
@@ -277,7 +279,7 @@ function ConversasPage() {
       </div>
 
       {selectMode && (
-        <Card className="rounded-2xl p-3 flex flex-wrap items-center gap-2">
+        <Card className="rounded-lg p-3 flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted-foreground">
             {selected.size ? `${selected.size} selecionado(s)` : "Marque as conversas"}
           </span>
@@ -328,7 +330,7 @@ function ConversasPage() {
       )}
 
       {newOpen && (
-        <Card className="rounded-2xl p-4 space-y-3">
+        <Card className="rounded-lg p-4 space-y-3">
           <div className="text-sm font-medium">Chamar um número no WhatsApp</div>
           <div className="flex flex-wrap gap-2">
             <Input className="flex-1 min-w-[180px]" placeholder="Telefone com DDD (ex.: 67 99999-9999)" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
@@ -341,16 +343,16 @@ function ConversasPage() {
       )}
 
       {isLoading ? (
-        <Card className="rounded-2xl p-4 space-y-3">
+        <Card className="rounded-lg p-4 space-y-3">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-12" />)}
         </Card>
       ) : (
         <>
           {waiting.length > 0 && tab === "ativas" && (
-            <Card className="rounded-2xl overflow-hidden border-destructive/50">
-              <div className="flex items-center justify-between gap-2 px-4 py-3 bg-destructive/10 text-destructive font-medium">
+            <Card className="rounded-lg overflow-hidden border-destructive/50">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-destructive/10 text-destructive font-medium">
                 <div className="flex items-center gap-2">
-                  <BellRing className="h-4 w-4" /> Precisam de atendimento agora ({waiting.length})
+                  <BellRing className="h-4 w-4" /> Pendências não vistas ({waiting.length})
                 </div>
                 <Button
                   type="button"
@@ -366,7 +368,7 @@ function ConversasPage() {
               <div className="divide-y divide-border">{waiting.map((c) => <Row key={c.id} c={c} />)}</div>
             </Card>
           )}
-          <Card className="rounded-2xl divide-y divide-border overflow-hidden">
+          <Card className="rounded-lg divide-y divide-border overflow-hidden">
             {(tab === "ativas" ? others : list).map((c) => (
               <Row key={c.id} c={c} />
             ))}

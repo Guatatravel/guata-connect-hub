@@ -3,6 +3,7 @@
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { resolveWhatsAppCredentials } from "@/lib/organizations.server";
+import type { Json } from "@/integrations/supabase/types";
 import type { TemplateButtonInput, TemplateHeaderMode } from "@/lib/whatsapp-templates.shared";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
@@ -100,7 +101,7 @@ export async function syncWhatsappTemplatesFromMeta(organizationId: string): Pro
         status: item.status ?? "UNKNOWN",
         body_text: bodyFromComponents(item.components),
         meta_template_id: item.id ?? null,
-        components: item.components ?? [],
+        components: JSON.parse(JSON.stringify(item.components ?? [])) as Json,
         updated_at: now,
       },
       { onConflict: "organization_id,name,language" },
@@ -232,7 +233,7 @@ async function buildMetaComponents(
           return {
             type: "PHONE_NUMBER",
             text: b.text,
-            phone_number: (b as { phone_number: string }).phone_number,
+            phone_number: b.phoneNumber ?? "",
           };
         }
         return { type: "QUICK_REPLY", text: b.text };
@@ -299,7 +300,7 @@ export async function createWhatsappTemplate(
       status: created.status ?? "PENDING",
       body_text: input.bodyText.trim(),
       meta_template_id: created.id ?? null,
-      components,
+      components: JSON.parse(JSON.stringify(components)) as Json,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "organization_id,name,language" },

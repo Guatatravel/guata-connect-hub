@@ -1,5 +1,13 @@
 # Roadmap
 
+- [ ] Suavizar cores e padronizar letras sem serifa
+- [ ] Organizar Configurações por agência, canais, IA e avançado
+- [ ] Consolidar WhatsApp e Instagram em Configurações
+- [ ] Eliminar avisos individuais ao ativar só humano
+- [ ] Marcar conversas e triagens como vistas em conjunto
+- [ ] Revisar Meta/Ajuda com regras atuais de cobrança e pausa
+- [ ] Corrigir erros existentes e validar o painel autenticado
+
 - [ ] Conexão do Instagram pelo Facebook com seleção segura de conta
 - [ ] Validar conexão e informar configuração Meta pendente
 

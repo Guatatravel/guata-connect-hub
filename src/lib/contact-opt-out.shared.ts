@@ -70,7 +70,7 @@ export function applyDoNotContact(
   intake: Record<string, unknown>,
   reason: DoNotContactReason,
 ): Record<string, unknown> {
-  const next = {
+  const next: Record<string, unknown> = {
     ...intake,
     do_not_contact: true,
     do_not_contact_at: new Date().toISOString(),

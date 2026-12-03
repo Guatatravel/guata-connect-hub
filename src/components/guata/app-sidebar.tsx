@@ -39,8 +39,6 @@ const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/conversas", label: "Conversas", icon: MessageSquare, badgeKey: "conversasHumano" as const },
   { to: "/conhecimento", label: "Conhecimento e disparos", icon: BookOpen },
-  { to: "/conectar-meta", label: "Conectar WhatsApp", icon: Link2 },
-  { to: "/instagram", label: "Instagram", icon: Instagram },
   { to: "/passhub", label: "Passhub", icon: Ticket },
   { to: "/atendentes", label: "Atendente virtual (IA)", icon: Bot },
   { to: "/meta-ajuda", label: "Meta / Ajuda", icon: HelpCircle },

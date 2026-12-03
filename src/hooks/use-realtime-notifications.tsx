@@ -1,3 +1,5 @@
+import { shouldNotifyHandoff } from "@/lib/attention.shared";
+import { fetchMetaAjudaStatus } from "@/lib/bot-pause.functions";
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -141,6 +143,7 @@ export function useRealtimeNotifications() {
   useEffect(() => {
     if (!user) return;
     const activeOrgId = counts.data?.organizationId;
+    const observedModes = new Map<string, string>();
     const channel = supabase
       .channel("guata-notifications")
       .on(
@@ -180,26 +183,32 @@ export function useRealtimeNotifications() {
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "sessions" },
-        (payload) => {
-          const orgId = (payload.new as { organization_id?: string })?.organization_id;
-          if (activeOrgId && orgId && orgId !== activeOrgId) return;
-          const sessionId = (payload.new as { id?: string })?.id;
-          if (!chatIsOpen(qc, sessionId)) {
-            qc.invalidateQueries({ queryKey: ["unread-counts"] });
-          }
-          qc.invalidateQueries({ queryKey: ["conversations"] });
-          if (sessionId) qc.invalidateQueries({ queryKey: ["conversation", sessionId] });
-          const newMode = (payload.new as { mode?: string })?.mode;
-          const oldMode = (payload.old as { mode?: string })?.mode;
-          if (newMode === "humano" && oldMode !== "humano") {
-            const phone = (payload.new as { phone?: string })?.phone ?? "";
-            toast.info("Cliente pediu atendimento humano", {
-              id: sessionId ? `humano-${sessionId}` : undefined,
-              description: phone ? `WhatsApp: ${phone}` : undefined,
+        async (payload) => {
+          const row = payload.new as { id?: string; organization_id?: string; mode?: string; assigned_to?: string | null; phone?: string };
+          if (!activeOrgId || row.organization_id !== activeOrgId) return;
+          const sessionId = row.id;
+          if (!sessionId) return;
+          const cachedMode = qc.getQueriesData<Conversation[]>({ queryKey: ["conversations"] })
+            .flatMap(([, list]) => list ?? []).find(c => c.id === sessionId)?.mode;
+          const previous = observedModes.get(sessionId) ?? (payload.old as { mode?: string }).mode ?? (cachedMode === "informacional" ? "bot" : cachedMode);
+          if (row.mode) observedModes.set(sessionId, row.mode);
+          if (!chatIsOpen(qc, sessionId)) void qc.invalidateQueries({ queryKey: ["unread-counts"] });
+          void qc.invalidateQueries({ queryKey: ["conversations"] });
+          void qc.invalidateQueries({ queryKey: ["conversation", sessionId] });
+          if (!shouldNotifyHandoff(previous, row.mode, false, Boolean(row.assigned_to)) || chatIsOpen(qc, sessionId)) return;
+          try {
+            // Read persisted pause, not only cached UI: bulk updates can arrive before the toggle response.
+            const status = await fetchMetaAjudaStatus();
+            if (!shouldNotifyHandoff(previous, row.mode, status.botPaused, Boolean(row.assigned_to))) return;
+            toast.info("Conversa encaminhada à equipe", {
+              id: "human-handoff",
+              description: row.phone ? `WhatsApp: ${row.phone}` : undefined,
               duration: 4000,
+              action: { label: "Abrir", onClick: () => void navigateRef.current({ to: "/conversas/$id", params: { id: sessionId } }) },
             });
             playChime();
-          }
+          } catch { /* Do not guess a handoff while pause status is unavailable. */ }
+
         },
       )
       .on(
@@ -240,11 +249,11 @@ export function useRealtimeNotifications() {
                 .find((c) => c.id === row.session_id)?.mode;
             }
           }
-          if (row.author === "user" && sessionMode === "humano") {
+          if (row.author === "user" && sessionMode === "humano" && !chatIsOpen(qc, row.session_id)) {
             const preview = (row.text ?? "").replace(/\s+/g, " ").trim().slice(0, 140);
             const sid = row.session_id;
             toast.info("Cliente respondeu (atendimento humano)", {
-              id: sid ? `reply-${sid}` : undefined,
+              id: "human-reply",
               description: preview || "Nova mensagem aguardando você.",
               duration: 12_000,
               action: sid

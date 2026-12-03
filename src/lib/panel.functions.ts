@@ -1,3 +1,5 @@
+import { markAttentionSeen } from "@/lib/attention.shared";
+import type { TriagemStatus } from "@/types/guata";
 /**
  * Server functions do painel operacional Guatá Channel.
  * Lê/escreve direto no Supabase via supabaseAdmin, gated por requireSupabaseAuth
@@ -235,6 +237,7 @@ export const fetchDashboardStats = createServerFn({ method: "GET" })
         faixaOrcamento: t.orcamento_brl
           ? `R$ ${Number(t.orcamento_brl).toLocaleString("pt-BR")}`
           : "Sem definir",
+        sessionId: t.session_id,
         status: t.status === "aberta" ? "novo" : t.status,
         assignedTo: t.assigned_to ?? undefined,
         createdAt: t.created_at,
@@ -1040,23 +1043,26 @@ export const markAllConversationsSeen = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     await requireStaff(context.userId);
     const orgId = await requireActiveOrganization(context.userId);
-    const { data: rows } = await supabaseAdmin
-      .from("sessions")
-      .select("id, last_message_at, staff_seen_at")
-      .eq("organization_id", orgId)
-      .is("archived_at", null)
-      .order("last_message_at", { ascending: false })
-      .limit(300);
-    const now = Date.now();
-    let updated = 0;
-    for (const row of rows ?? []) {
-      const lastMs = row.last_message_at ? new Date(row.last_message_at).getTime() : 0;
-      const seenMs = row.staff_seen_at ? new Date(row.staff_seen_at).getTime() : 0;
-      if (!lastMs || seenMs >= lastMs) continue;
-      const seenAt = new Date(Math.max(now, lastMs)).toISOString();
-      await supabaseAdmin.from("sessions").update({ staff_seen_at: seenAt }).eq("id", row.id);
-      updated += 1;
+    const cutoff = new Date().toISOString();
+    const rows: Array<{ id: string; last_message_at: string | null; staff_seen_at: string | null }> = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data: page, error } = await supabaseAdmin.from("sessions")
+        .select("id, last_message_at, staff_seen_at").eq("organization_id", orgId)
+        .is("archived_at", null).order("id").range(offset, offset + 499);
+      if (error) throw new Error(error.message);
+      rows.push(...(page ?? []));
+      if ((page?.length ?? 0) < 500) break;
     }
+    const updated = await markAttentionSeen(rows, cutoff, async (row, seenAt) => {
+      let query = supabaseAdmin.from("sessions").update({ staff_seen_at: seenAt }).eq("id", row.id).eq("organization_id", orgId);
+      if (row.last_message_at) query = query.eq("last_message_at", row.last_message_at);
+      const { error } = await query;
+      if (error) throw new Error(error.message);
+    }, async (ids, seenAt) => {
+      const { error } = await supabaseAdmin.from("travel_intake").update({ staff_seen_at: seenAt })
+        .in("session_id", ids).is("staff_seen_at", null).lte("created_at", cutoff);
+      if (error) throw new Error(error.message);
+    });
     return { ok: true, updated };
   });
 
@@ -1190,7 +1196,7 @@ async function hydrateTriages(rows: Array<Record<string, unknown>>) {
         typeof pref === "object" && pref !== null
           ? (pref.preferencias as string | undefined) ?? undefined
           : undefined,
-      status: t.status === "aberta" ? "novo" : (t.status as string),
+      status: (t.status === "aberta" ? "novo" : t.status) as TriagemStatus,
       assignedTo: (t.assigned_to as string) ?? undefined,
       assignedToName: p?.name?.trim() || undefined,
       notes: (t.notes as string) ?? undefined,
@@ -1261,6 +1267,7 @@ export const fetchOpenTriageForSession = createServerFn({ method: "POST" })
     if (!row) return null;
     const hyd = await hydrateTriages([row as Record<string, unknown>]);
     const item = hyd[0];
+    if (!item) return null;
     const pref = (row.preferencias as Record<string, unknown>) ?? {};
     const notes = typeof pref.notes === "string" ? pref.notes : undefined;
     return { ...item, notes, staffSeenAt: row.staff_seen_at as string | null };

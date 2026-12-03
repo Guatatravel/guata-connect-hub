@@ -109,6 +109,7 @@ export async function getMetaAjudaStatus(organizationId: string): Promise<{
   botPausedAt: string | null;
   serviceCount: number;
   freeTier: number;
+  nextPanelPeriodAt: string;
 }> {
   const [pausedAt, usage] = await Promise.all([
     getOrgBotPausedAt(organizationId),
@@ -119,5 +120,6 @@ export async function getMetaAjudaStatus(organizationId: string): Promise<{
     botPausedAt: pausedAt,
     serviceCount: usage.count,
     freeTier: usage.freeTier,
+    nextPanelPeriodAt: currentServicePeriodBounds().endIso,
   };
 }

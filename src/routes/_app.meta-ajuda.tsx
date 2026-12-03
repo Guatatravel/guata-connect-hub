@@ -1,309 +1,103 @@
-import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { HelpCircle, ExternalLink } from "lucide-react";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { ExternalLink, HelpCircle } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchMetaAjudaStatus } from "@/lib/bot-pause.functions";
 
+const META_PRICING = "https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing";
+const META_COEXIST = "https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users";
+
 export const Route = createFileRoute("/_app/meta-ajuda")({
+  head: () => ({ meta: [
+    { title: "Meta e atendimento: ajuda — Guatá Channel" },
+    { name: "description", content: "Entenda os custos de WhatsApp, a pausa do bot, coexistência e limites do Guatá Channel." },
+    { property: "og:title", content: "Meta e atendimento: ajuda — Guatá Channel" },
+    { property: "og:description", content: "Respostas práticas sobre cobrança, atendimento manual e automação." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: MetaAjudaPage,
 });
 
-const META_PRICING =
-  "https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing";
-const META_COEXIST =
-  "https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users";
-
-function MetaLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a
-      className="text-foreground underline inline-flex items-center gap-1"
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-    >
-      {children} <ExternalLink className="h-3.5 w-3.5" />
-    </a>
-  );
-}
-
-const HELP_ITEMS: Array<{
-  id: string;
-  title: string;
-  tag: "Meta" | "Plataforma" | "Painel";
-  body: ReactNode;
-}> = [
-  {
-    id: "mensalidade",
-    title: "1. Mensalidade da plataforma (painel + BOT)",
-    tag: "Plataforma",
-    body: (
-      <div className="space-y-2 text-muted-foreground">
-        <p>
-          É o que a agência paga pelo <strong className="text-foreground">painel</strong> (Conversas,
-          Conhecimento, Disparos) e pelo <strong className="text-foreground">BOT</strong> automático.
-        </p>
-        <p>
-          <strong className="text-foreground">Exemplo:</strong> sua mensalidade do sistema cobre o
-          software. Isso <em>não</em> inclui a fatura da Meta pelo WhatsApp.
-        </p>
-      </div>
-    ),
-  },
-  {
-    id: "meta-cobranca",
-    title: "2. Cobrança da Meta (WhatsApp)",
-    tag: "Meta",
-    body: (
-      <div className="space-y-2 text-muted-foreground">
-        <p>
-          A Meta cobra mensagens enviadas pela <strong className="text-foreground">API</strong>{" "}
-          (BOT ou alguém digitando no painel), por categoria e país do cliente.
-        </p>
-        <p>
-          <strong className="text-foreground">Exemplo:</strong> o BOT responde “Oi, qual o destino?”
-          → isso pode contar como mensagem <em>service</em> na Meta. Digitar no app do celular →{" "}
-          <strong className="text-foreground">não</strong> entra nessa cobrança.
-        </p>
-        <p>
-          Consulte: <MetaLink href={META_PRICING}>Pricing oficial da Meta</MetaLink>
-        </p>
-      </div>
-    ),
-  },
-  {
-    id: "app-vs-bot",
-    title: "3. Celular (app) vs BOT / painel",
-    tag: "Meta",
-    body: (
-      <div className="space-y-2 text-muted-foreground">
-        <p>
-          <strong className="text-foreground">Você no WhatsApp Business do celular:</strong> grátis
-          para a Meta (coexistência).
-        </p>
-        <p>
-          <strong className="text-foreground">BOT ou painel:</strong> usa Cloud API → entra nas
-          regras de preço da Meta.
-        </p>
-        <p>
-          <strong className="text-foreground">Exemplo:</strong> cliente manda “quero pacote”. Você
-          responde no app → grátis. Se o BOT responder sozinho → conta na cota da API.
-        </p>
-        <p>
-          <MetaLink href={META_COEXIST}>Coexistência (app + API)</MetaLink>
-        </p>
-      </div>
-    ),
-  },
-  {
-    id: "mil",
-    title: "4. As 1.000 mensagens service grátis",
-    tag: "Meta",
-    body: (
-      <div className="space-y-2 text-muted-foreground">
-        <p>
-          Por número comercial, a Meta libera cerca de{" "}
-          <strong className="text-foreground">1.000 mensagens service</strong> por mês (respostas
-          livres na janela de 24h via API). Depois da 1.001ª, cobra.
-        </p>
-        <p>
-          <strong className="text-foreground">Exemplo:</strong> 800 respostas do BOT no mês → ainda
-          no grátis. 1.050 → as últimas 50 podem ser cobradas.
-        </p>
-        <p>
-          O contador em Conversas é uma <strong className="text-foreground">estimativa do painel</strong>.
-          A conta certa está no Meta Business Suite.
-        </p>
-        <p>
-          <MetaLink href={META_PRICING}>Ver regra das 1.000 na Meta</MetaLink>
-        </p>
-      </div>
-    ),
-  },
-  {
-    id: "templates",
-    title: "5. Templates (disparos com modelo)",
-    tag: "Meta",
-    body: (
-      <div className="space-y-2 text-muted-foreground">
-        <p>
-          Modelos aprovados (marketing, utility, auth) cobram na entrega —{" "}
-          <strong className="text-foreground">não</strong> usam a cota das 1.000 service.
-        </p>
-        <p>
-          <strong className="text-foreground">Exemplo:</strong> campanha “promo fim de semana” para
-          200 números → até 200 cobranças de template, separadas do BOT no dia a dia.
-        </p>
-        <p>
-          <MetaLink href={META_PRICING}>Categorias e preços</MetaLink>
-        </p>
-      </div>
-    ),
-  },
-  {
-    id: "apis",
-    title: "6. APIs de inteligência (chave da agência)",
-    tag: "Plataforma",
-    body: (
-      <div className="space-y-2 text-muted-foreground">
-        <p>
-          Em <strong className="text-foreground">Configurações → Inteligência</strong> a agência
-          pode colar chave própria (Gemini ou Lovable). Sem chave própria, usa a conta
-          compartilhada da plataforma (com possíveis limites).
-        </p>
-        <p>
-          <strong className="text-foreground">Exemplo:</strong> “Usar chave da minha agência”
-          ligado + chave Gemini → o BOT pensa na sua conta Google, não na compartilhada.
-        </p>
-      </div>
-    ),
-  },
-  {
-    id: "voz",
-    title: "7. Voz do BOT (ElevenLabs)",
-    tag: "Plataforma",
-    body: (
-      <div className="space-y-2 text-muted-foreground">
-        <p>
-          Em <strong className="text-foreground">Configurações → Voz do BOT</strong> você pode
-          colar a chave ElevenLabs da agência e, se quiser, os Voice IDs.
-        </p>
-        <p>
-          <strong className="text-foreground">Exemplo:</strong> cliente manda áudio → BOT responde
-          em áudio com a voz da sua conta ElevenLabs. Sem chave própria, tenta a do servidor (se
-          existir).
-        </p>
-      </div>
-    ),
-  },
-  {
-    id: "pausar",
-    title: "8. Pausar o BOT (só humano)",
-    tag: "Painel",
-    body: (
-      <div className="space-y-2 text-muted-foreground">
-        <p>
-          O interruptor fica em <strong className="text-foreground">Conversas</strong> (topo). Com
-          pausa ligada, o BOT não responde; a equipe atende no celular ou no painel.
-        </p>
-        <p>
-          <strong className="text-foreground">Exemplo:</strong> fim de mês perto das 1.000 → pause o
-          BOT e atenda pelo app (grátis na Meta).
-        </p>
-        <p>
-          <Link to="/conversas" className="underline text-foreground">
-            Ir para Conversas
-          </Link>
-        </p>
-      </div>
-    ),
-  },
-  {
-    id: "conversas",
-    title: "9. Conversas, Leads e Não contatar",
-    tag: "Painel",
-    body: (
-      <p className="text-muted-foreground">
-        Em Conversas: Ativas, Leads (qualificando/quente) e Não contatar (opt-out). Use Liberar
-        contato se a pessoa voltar a querer receber mensagens.
-      </p>
-    ),
-  },
-  {
-    id: "disparos",
-    title: "10. Disparos e modelos",
-    tag: "Painel",
-    body: (
-      <p className="text-muted-foreground">
-        Em Conhecimento → Disparos: sincronize templates da WABA e envie campanhas. Veja o histórico
-        por telefone antes de reenviar (lembre: template = cobrança Meta).
-      </p>
-    ),
-  },
+const HELP = [
+  { id: "custos", category: "Custos", title: "O que pago ao Guatá e o que pago à Meta?", paragraphs: [
+    "São contas diferentes. A contratação do Guatá Channel cobre o uso da plataforma conforme seu plano. A Meta cobra o uso do WhatsApp conforme a categoria, a entrega e o país do destinatário.",
+    "Chaves próprias de IA e voz podem gerar cobrança no fornecedor escolhido. Ter saldo de mensagens na Meta não significa ter saldo de IA, e vice-versa.",
+  ] },
+  { id: "gratuitas", category: "Meta", title: "Como funcionam as 1.000 mensagens grátis?", paragraphs: [
+    "Pelas regras da Meta em vigor desde 1º de outubro de 2026, cada número comercial tem 1.000 mensagens de serviço entregues gratuitamente por mês. A cobrança começa na 1.001ª. São mensagens, não pessoas nem conversas.",
+    "Exemplo: 100 clientes recebem 5 respostas de serviço cada → 500 mensagens. Respostas do bot e respostas digitadas no painel usam a API. Mensagens recebidas dos clientes não são cobradas pela Meta.",
+    "O número mostrado no Guatá é uma estimativa de envios, não o saldo oficial: pode incluir tentativas, templates e outros envios. Confirme consumo, entregas, tarifas e forma de pagamento na Meta antes de decidir pausar.",
+    "Se a franquia acabar e não houver forma de pagamento válida, a Meta pode deixar de entregar mensagens de serviço. O Guatá não bloqueia o bot automaticamente com base nesta estimativa.",
+  ] },
+  { id: "renovacao", category: "Meta", title: "Quando as mensagens grátis voltam?", paragraphs: [
+    "A franquia da Meta renova mensalmente, à meia-noite no fuso da conta de mensagens da Meta. O saldo não usado não acumula. Confira o fuso dessa conta; ele pode ser diferente do horário de Mato Grosso do Sul.",
+    "O contador estimado do Guatá reinicia no dia 1º, às 00h em America/Cuiaba (horário de MS). A data exibida acima corresponde a esse contador, não confirma a renovação da sua conta Meta.",
+    "O limite de respostas de IA da plataforma é separado: seu ciclo reinicia no dia 10, no horário de MS. Consulte Inteligência em Configurações para o limite aplicável à agência.",
+  ] },
+  { id: "janela", category: "Meta", title: "O que é a janela de 24 horas?", paragraphs: [
+    "Cada mensagem do cliente abre ou renova uma janela de atendimento de 24 horas. Dentro dela, o bot ou a equipe podem responder livremente pelo painel. Essa janela autoriza o tipo de resposta; não garante que todas as mensagens sejam gratuitas.",
+    "Exemplo: o cliente escreve hoje às 10h. Sem outra mensagem dele, amanhã às 10h a janela termina. Para chamá-lo depois disso pelo painel, é necessário um modelo aprovado pela Meta.",
+  ] },
+  { id: "templates", category: "Meta", title: "Disparos e modelos têm custo separado?", paragraphs: [
+    "Sim. Modelos de marketing, utilidade e autenticação têm regras e tarifas próprias; não consomem a franquia de mensagens de serviço. A cobrança depende da entrega e das condições de gratuidade aplicáveis na Meta, não apenas do clique em Enviar.",
+    "Uma campanha promocional para 200 números pode gerar até 200 entregas cobradas. Confira a categoria, a aprovação do modelo e a tarifa antes de enviar. Nunca use listas compradas; respeite o consentimento e os pedidos para parar.",
+  ] },
+  { id: "celular", category: "Coexistência", title: "Atender no celular e no painel é a mesma coisa?", paragraphs: [
+    "Com coexistência autorizada pela Meta, o mesmo número funciona no WhatsApp Business do celular e no painel. Mensagens digitadas no aplicativo não entram na cobrança da Cloud API. Isso não elimina eventuais custos de anúncios ou serviços pagos do aplicativo.",
+    "No painel, tanto o bot quanto a equipe enviam pela API e seguem as regras da Meta. Pausar o bot não torna as respostas pelo painel gratuitas.",
+    "Ter um token salvo não prova que a coexistência está ativa. O cadastro e a confirmação no celular precisam ser concluídos. Não exclua o número nem desinstale o aplicativo para tentar resolver um erro sem verificar o procedimento correto.",
+  ] },
+  { id: "pausa", category: "Atendimento", title: "O que muda quando ativo Só humano?", paragraphs: [
+    "A pausa vale para toda a agência: o bot deixa de responder e a equipe assume pelo celular ou painel. Fica pausado até você reativar; não volta sozinho no início do mês. Ativar a pausa gera apenas uma confirmação, não pedidos individuais de todos os clientes.",
+    "O bot pausado não gera novas respostas automáticas de IA. Respostas manuais pelo painel continuam sujeitas à cobrança da Meta. Campanhas e outros envios são controles separados; pausar o bot não cancela disparos programados.",
+    "Ao reativar, conversas já colocadas em atendimento humano podem continuar com a equipe. Use o controle de retorno à IA dentro da conversa quando quiser devolver aquele atendimento ao Guatá.",
+  ] },
+  { id: "transferencia", category: "Atendimento", title: "E quando só um cliente precisa de um consultor?", paragraphs: [
+    "Isso é diferente da pausa global. O Guatá transfere um atendimento por pedido explícito, proposta com briefing suficiente ou necessidade de pagamento/contrato. Dúvidas turísticas simples continuam com ele.",
+    "No aviso ao responsável, 1/CONTINUAR devolve à IA e 2/ASSUMI mantém a equipe no atendimento. Sem resposta humana em 10 minutos, o Guatá pode retomar conforme a regra de transferência. Essa retomada não desliga uma pausa global da agência.",
+  ] },
+  { id: "vistos", category: "Painel", title: "Marcar como visto significa que o cliente foi atendido?", paragraphs: [
+    "Não. Significa que a equipe já tomou conhecimento da conversa e das triagens vinculadas. O indicador de pendências não vistas diminui, mas a conversa, o briefing e o status comercial permanecem.",
+    "Uma nova mensagem ou triagem depois disso pode gerar uma nova pendência. Marcar tudo como visto não fecha vendas nem cancela o atendimento humano.",
+  ] },
+  { id: "instagram", category: "Instagram", title: "Como termino a conexão do Instagram?", paragraphs: [
+    "Em Configurações → Canais → Instagram, conecte pelo Facebook administrador da Página vinculada ao Instagram profissional. Autorize os acessos e escolha a conta da agência. Depois confira o WhatsApp de destino, as palavras-chave e as respostas, ative a ponte e salve.",
+    "Os comentários elegíveis recebem uma resposta pública e um Direct com o WhatsApp. Planejamento, cotação e reserva continuam no WhatsApp. A conexão exige permissões e webhooks autorizados pela Meta; salvar o formulário não substitui essa autorização.",
+    "Para testar, peça a outra conta que comente uma palavra-chave em um post. Confira a resposta, o Direct e o registro de Últimos comentários. Uma credencial salva, sozinha, não confirma que o teste funcionou.",
+  ] },
 ];
 
 function MetaAjudaPage() {
   const statusFn = useServerFn(fetchMetaAjudaStatus);
-  const { data, isLoading } = useQuery({
-    queryKey: ["meta-ajuda-status"],
-    queryFn: () => statusFn(),
-    refetchInterval: 60_000,
-  });
-
-  const count = data?.serviceCount ?? 0;
-  const free = data?.freeTier ?? 1000;
-  const paused = Boolean(data?.botPaused);
-
+  const { data, isLoading, isError } = useQuery({ queryKey: ["meta-ajuda-status"], queryFn: () => statusFn(), refetchInterval: 60_000 });
+  const nextDate = data?.nextPanelPeriodAt;
+  const days = nextDate ? Math.max(0, Math.ceil((new Date(nextDate).getTime() - Date.now()) / 86400000)) : null;
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-8">
-      <header className="space-y-1">
-        <h1 className="font-serif text-3xl tracking-tight text-foreground md:text-4xl">
-          Meta / Ajuda
-        </h1>
-        <p className="text-muted-foreground">
-          Mensalidade da plataforma × cobrança da Meta, BOT e guia do painel
-        </p>
+    <div className="mx-auto w-full max-w-4xl space-y-7">
+      <header className="space-y-2">
+        <h1 className="text-3xl font-semibold">Meta / Ajuda</h1>
+        <p className="text-muted-foreground">Cobrança, coexistência e atendimento da agência.</p>
       </header>
-
-      <section className="rounded-2xl border bg-card p-5 shadow-sm space-y-3">
-        <p className="text-sm font-medium text-foreground">Mensagens pela plataforma este mês</p>
-        {isLoading ? (
-          <Skeleton className="h-6 w-40" />
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              variant={count >= free ? "destructive" : count >= free * 0.8 ? "secondary" : "outline"}
-            >
-              {count} de {free} grátis (estimativa)
-            </Badge>
-            {paused && (
-              <Badge variant="secondary">BOT pausado — veja Conversas</Badge>
-            )}
-          </div>
-        )}
-        <p className="text-xs text-muted-foreground">
-          Contagem aproximada do painel (BOT + respostas no painel). A fatura oficial está no Meta
-          Business Suite.{" "}
-          <MetaLink href={META_PRICING}>Abrir pricing Meta</MetaLink>
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Para pausar o BOT:{" "}
-          <Link to="/conversas" className="underline text-foreground">
-            Conversas
-          </Link>
-          .
-        </p>
+      <section className="grid gap-5 border-y py-5 sm:grid-cols-3">
+        <div className="space-y-2"><p className="text-sm text-muted-foreground">Envios do painel neste mês</p>{isLoading ? <Skeleton className="h-8 w-20" /> : <p className="text-2xl font-semibold">{isError ? "Indisponível" : data?.serviceCount ?? 0}</p>}<p className="text-xs text-muted-foreground">Estimativa, não saldo ou fatura da Meta.</p></div>
+        <div className="space-y-2"><p className="text-sm text-muted-foreground">Próximo ciclo do contador</p><p className="font-semibold">{nextDate ? new Date(nextDate).toLocaleDateString("pt-BR", { timeZone: "America/Cuiaba" }) : "—"}</p><p className="text-xs text-muted-foreground">00h em MS{days !== null ? ` · faltam ${days} dias` : ""}. Na Meta, vale o fuso da conta.</p></div>
+        <div className="space-y-2"><p className="text-sm text-muted-foreground">Atendimento automático</p><Badge variant="secondary">{isError ? "Status indisponível" : isLoading ? "Carregando…" : data?.botPaused ? "Pausado · só humano" : "Bot ativo"}</Badge><p className="text-xs text-muted-foreground">Pausa global só termina quando você reativar.</p><Link to="/conversas" className="text-sm underline">Abrir Conversas</Link></div>
       </section>
-
-      <section className="rounded-2xl border bg-card p-2 shadow-sm md:p-4">
-        <div className="mb-2 flex items-center gap-2 px-2 pt-2">
-          <HelpCircle className="h-5 w-5 text-muted-foreground" />
-          <h2 className="font-medium">Guia completo</h2>
-        </div>
-        <Accordion type="multiple" className="px-2">
-          {HELP_ITEMS.map((item) => (
-            <AccordionItem key={item.id} value={item.id}>
-              <AccordionTrigger className="gap-2 hover:no-underline">
-                <span className="flex flex-1 flex-wrap items-center gap-2 text-left">
-                  <span>{item.title}</span>
-                  <Badge variant="secondary" className="font-normal">
-                    {item.tag}
-                  </Badge>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent>{item.body}</AccordionContent>
-            </AccordionItem>
-          ))}
+      <section className="space-y-3">
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><HelpCircle className="size-5" /> Dúvidas do dia a dia</h2>
+        <Accordion type="multiple">
+          {HELP.map(item => <AccordionItem key={item.id} value={item.id}><AccordionTrigger className="gap-3 text-left hover:no-underline"><span className="flex flex-wrap items-center gap-2">{item.title}<Badge variant="outline" className="font-normal">{item.category}</Badge></span></AccordionTrigger><AccordionContent className="space-y-3 text-muted-foreground leading-relaxed">{item.paragraphs.map((text, i) => <p key={i}>{text}</p>)}</AccordionContent></AccordionItem>)}
         </Accordion>
       </section>
+      <footer className="flex flex-wrap gap-4 border-t pt-4 text-sm">
+        <a href={META_PRICING} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Regras oficiais de cobrança <ExternalLink className="size-3.5" /></a>
+        <a href={META_COEXIST} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Coexistência oficial <ExternalLink className="size-3.5" /></a>
+        <a href="https://business.facebook.com/latest/billing_hub/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Faturamento na Meta <ExternalLink className="size-3.5" /></a>
+      </footer>
     </div>
   );
 }

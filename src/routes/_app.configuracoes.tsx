@@ -27,6 +27,9 @@ import {
 import { QuickRepliesSettings } from "@/components/guata/quick-replies-settings";
 import { AiQuotaSettings } from "@/components/guata/ai-quota-settings";
 import { OrgTtsSettings } from "@/components/guata/org-tts-settings";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { WhatsAppChannelSettings } from "@/components/settings/whatsapp-channel-settings";
+import { InstagramChannelSettings } from "@/components/settings/instagram-channel-settings";
 import { AccountDangerZone } from "@/components/guata/account-danger-zone";
 
 // URL pública estável (não muda ao renomear o projeto).
@@ -35,10 +38,24 @@ import { DEFAULT_PUBLIC_APP_ORIGIN, whatsappWebhookUrl } from "@/lib/public-app-
 const STABLE_PUBLIC_URL = DEFAULT_PUBLIC_APP_ORIGIN;
 
 export const Route = createFileRoute("/_app/configuracoes")({
+  head: () => ({ meta: [
+    { title: "Configurações — Guatá Channel" },
+    { name: "description", content: "Agência, canais de atendimento, inteligência e configurações avançadas." },
+    { property: "og:title", content: "Configurações — Guatá Channel" },
+    { property: "og:description", content: "Gerencie WhatsApp, Instagram e atendimento em um só lugar." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  validateSearch: (search: Record<string, unknown>) => ({
+    tab: (["agencia", "canais", "inteligencia", "avancado"].includes(String(search["tab"])) ? String(search["tab"]) : "agencia"),
+    canal: search["canal"] === "instagram" ? "instagram" : "whatsapp",
+  }),
   component: ConfigPage,
 });
 
 function ConfigPage() {
+  const { tab, canal } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const { data: settings, isLoading } = useQuery({
     queryKey: ["settings"],
@@ -87,7 +104,7 @@ function ConfigPage() {
     },
   });
 
-  if (isLoading || !settings) return <Skeleton className="h-96 rounded-2xl" />;
+  if (isLoading || !settings) return <Skeleton className="h-96 rounded-lg" />;
 
   // Sempre a URL publicada estável — não usar window.location.origin
   // (senão no preview aparece uma URL inválida para colar nos webhooks externos).
@@ -109,37 +126,115 @@ function ConfigPage() {
         <h1 className="font-display text-3xl font-semibold text-primary">
           Configurações
         </h1>
-        <p className="text-muted-foreground">
-          Integrações, horário de atendimento, respostas rápidas e serviços da agência.
-          A personalidade do bot fica em{" "}
-          <Link to="/atendentes" className="underline font-medium">
-            Agentes IA
-          </Link>
-          .
-        </p>
+        <p className="text-muted-foreground">Agência, canais e atendimento.</p>
       </div>
 
-      <QuickRepliesSettings />
-
-      <AiQuotaSettings />
-      <OrgTtsSettings />
-
-      <Card className="rounded-2xl border-primary/20 bg-primary/5">
-        <CardContent className="pt-6 flex gap-3 items-start text-sm">
-          <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <p className="font-medium text-primary">Como ler esta tela</p>
-            <p className="text-muted-foreground">
-              Os campos com <Lock className="inline h-3 w-3" /> são <strong>só-leitura</strong> —
-              são URLs geradas pelo sistema. Você deve <strong>copiar e colar</strong> essas URLs
-              nos painéis externos (Meta Developers e Supabase do Descubra MS). O que é editável
-              aqui: horário, mensagens automáticas, serviços e notificações.
-            </p>
+      <Tabs value={tab} onValueChange={value => void navigate({ search: { tab: value, canal }, replace: true })}>
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
+          <TabsTrigger value="agencia">Agência</TabsTrigger>
+          <TabsTrigger value="canais">Canais</TabsTrigger>
+          <TabsTrigger value="inteligencia">Inteligência</TabsTrigger>
+          <TabsTrigger value="avancado">Avançado</TabsTrigger>
+        </TabsList>
+        <TabsContent value="agencia" className="space-y-6 mt-6">
+      <Card className="rounded-lg">
+        <CardHeader>
+          <CardTitle className="font-display">Horário e mensagens automáticas</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="space-y-2">
+            <Label>Horário de atendimento</Label>
+            <Input
+              value={horario}
+              onChange={(e) => setHorario(e.target.value)}
+              placeholder="Ex.: segunda a sexta, 8h às 18h"
+            />
           </div>
+          <div className="space-y-2">
+            <Label>Mensagem fora do horário</Label>
+            <Textarea
+              rows={3}
+              value={foraHorario}
+              onChange={(e) => setForaHorario(e.target.value)}
+              placeholder="O que o bot diz quando a agência está fechada"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Mensagem ao passar para um humano</Label>
+            <Textarea
+              rows={3}
+              value={msgHumano}
+              onChange={(e) => setMsgHumano(e.target.value)}
+              placeholder="Aviso quando o cliente pede um consultor"
+            />
+          </div>
+          <Button onClick={() => saveSettings.mutate()} disabled={saveSettings.isPending}>
+            {saveSettings.isPending ? "Salvando..." : "Salvar horário e mensagens"}
+          </Button>
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl">
+          <BrandingCard />
+          <NotificationSettingsCard />
+          <QuickRepliesSettings />
+          <AccountDangerZone />
+        </TabsContent>
+        <TabsContent value="canais" className="mt-6">
+          <Tabs value={canal} onValueChange={value => void navigate({ search: { tab: "canais", canal: value }, replace: true })}>
+            <TabsList><TabsTrigger value="whatsapp">WhatsApp</TabsTrigger><TabsTrigger value="instagram">Instagram</TabsTrigger></TabsList>
+            <TabsContent value="whatsapp" className="mt-6"><WhatsAppChannelSettings /></TabsContent>
+            <TabsContent value="instagram" className="mt-6"><InstagramChannelSettings /></TabsContent>
+          </Tabs>
+        </TabsContent>
+        <TabsContent value="inteligencia" className="space-y-6 mt-6">
+          <AiQuotaSettings />
+          <OrgTtsSettings />
+          <p className="text-sm text-muted-foreground">Personalidade e instruções: <Link to="/atendentes" className="underline">Atendente virtual</Link>. Materiais e campanhas: <Link to="/conhecimento" className="underline">Conhecimento e disparos</Link>.</p>
+          <details className="border-t pt-4"><summary className="cursor-pointer font-medium mb-4">Serviços citados pelo atendente</summary>
+      <Card className="rounded-lg">
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <CardTitle className="font-display">Serviços da agência</CardTitle>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              upsertSvc.mutate({
+                id: crypto.randomUUID(),
+                nome: "",
+                descricao: "",
+                categoria: "",
+                keywords: [],
+                ativo: true,
+              })
+            }
+          >
+            <Plus className="h-4 w-4 mr-1" />
+            Novo
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            O bot cita estes serviços nas conversas. Não é a personalidade dele.
+          </p>
+          {(services ?? []).map((svc) => (
+            <ServiceRow
+              key={svc.id}
+              service={svc}
+              onSave={(s) => upsertSvc.mutate(s)}
+              onDelete={() => deleteSvc.mutate(svc.id)}
+            />
+          ))}
+          {(services ?? []).length === 0 && (
+            <p className="text-sm text-muted-foreground">Nenhum serviço cadastrado.</p>
+          )}
+        </CardContent>
+      </Card>
+
+          </details>
+        </TabsContent>
+        <TabsContent value="avancado" className="space-y-6 mt-6">
+          <p className="text-sm text-muted-foreground">Conexões técnicas e testes. Não é necessário alterar esta área para atender os clientes.</p>
+      <Card className="rounded-lg">
         <CardHeader>
           <CardTitle className="font-display flex items-center justify-between gap-2 flex-wrap">
             Integração WhatsApp Business (Meta)
@@ -190,7 +285,7 @@ function ConfigPage() {
       </Card>
 
       {settings.useDescubraKb && (
-      <Card className="rounded-2xl">
+      <Card className="rounded-lg">
         <CardHeader>
           <CardTitle className="font-display flex items-center justify-between gap-2 flex-wrap">
             Integração Descubra MS
@@ -210,7 +305,7 @@ function ConfigPage() {
           <div>
             <Label className="text-xs uppercase tracking-wide text-muted-foreground flex items-center gap-1">
               <Lock className="h-3 w-3" />
-              URL para o Database Webhook no Supabase do Descubra MS
+              URL para o Database Webhook no backend do Descubra MS
             </Label>
             <div className="flex gap-2">
               <Input
@@ -236,87 +331,8 @@ function ConfigPage() {
 
       {settings.useDescubraKb && <DiagnosticsCard />}
 
-      <Card className="rounded-2xl">
-        <CardHeader>
-          <CardTitle className="font-display">Horário e mensagens automáticas</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="space-y-2">
-            <Label>Horário de atendimento</Label>
-            <Input
-              value={horario}
-              onChange={(e) => setHorario(e.target.value)}
-              placeholder="Ex.: segunda a sexta, 8h às 18h"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>Mensagem fora do horário</Label>
-            <Textarea
-              rows={3}
-              value={foraHorario}
-              onChange={(e) => setForaHorario(e.target.value)}
-              placeholder="O que o bot diz quando a agência está fechada"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>Mensagem ao passar para um humano</Label>
-            <Textarea
-              rows={3}
-              value={msgHumano}
-              onChange={(e) => setMsgHumano(e.target.value)}
-              placeholder="Aviso quando o cliente pede um consultor"
-            />
-          </div>
-          <Button onClick={() => saveSettings.mutate()} disabled={saveSettings.isPending}>
-            {saveSettings.isPending ? "Salvando..." : "Salvar horário e mensagens"}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-2xl">
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle className="font-display">Serviços da agência</CardTitle>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              upsertSvc.mutate({
-                id: crypto.randomUUID(),
-                nome: "",
-                descricao: "",
-                categoria: "",
-                keywords: [],
-                ativo: true,
-              })
-            }
-          >
-            <Plus className="h-4 w-4 mr-1" />
-            Novo
-          </Button>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            O bot cita estes serviços nas conversas. Não é a personalidade dele.
-          </p>
-          {(services ?? []).map((svc) => (
-            <ServiceRow
-              key={svc.id}
-              service={svc}
-              onSave={(s) => upsertSvc.mutate(s)}
-              onDelete={() => deleteSvc.mutate(svc.id)}
-            />
-          ))}
-          {(services ?? []).length === 0 && (
-            <p className="text-sm text-muted-foreground">Nenhum serviço cadastrado.</p>
-          )}
-        </CardContent>
-      </Card>
-
-      <BrandingCard />
-
-      <NotificationSettingsCard />
-
-      <AccountDangerZone />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
@@ -333,7 +349,7 @@ function TtsDiagnosticsCard() {
     diag.data?.checks.filter((c) => c.id === "tts-config" || c.id === "tts-probe") ?? [];
 
   return (
-    <Card className="rounded-2xl border-amber-500/30">
+    <Card className="rounded-lg border-amber-500/30">
       <CardHeader>
         <CardTitle className="font-display flex items-center justify-between gap-2 flex-wrap">
           Áudio no WhatsApp (ElevenLabs / TTS)
@@ -355,11 +371,11 @@ function TtsDiagnosticsCard() {
           Roda no mesmo servidor do webhook. Se falhar aqui, notas de voz no WhatsApp só
           recebem texto.
         </p>
-        {diag.isLoading && <Skeleton className="h-24 rounded-xl" />}
+        {diag.isLoading && <Skeleton className="h-24 rounded-lg" />}
         {ttsChecks.map((c) => (
           <div
             key={c.id}
-            className="flex gap-3 items-start border border-border rounded-xl p-3 bg-secondary/30"
+            className="flex gap-3 items-start border border-border rounded-lg p-3 bg-secondary/30"
           >
             {c.state === "ok" ? (
               <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
@@ -406,7 +422,7 @@ function DiagnosticsCard() {
   });
 
   return (
-    <Card className="rounded-2xl">
+    <Card className="rounded-lg">
       <CardHeader>
         <CardTitle className="font-display flex items-center justify-between gap-2 flex-wrap">
           Teste de conexão — está funcionando?
@@ -434,7 +450,7 @@ function DiagnosticsCard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        {diag.isLoading && <Skeleton className="h-40 rounded-xl" />}
+        {diag.isLoading && <Skeleton className="h-40 rounded-lg" />}
         {diag.isError && (
           <p className="text-destructive">
             Não foi possível rodar o diagnóstico agora.
@@ -443,7 +459,7 @@ function DiagnosticsCard() {
         {diag.data?.checks.map((c) => (
           <div
             key={c.id}
-            className="flex gap-3 items-start border border-border rounded-xl p-3 bg-secondary/30"
+            className="flex gap-3 items-start border border-border rounded-lg p-3 bg-secondary/30"
           >
             {c.state === "ok" ? (
               <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
@@ -497,7 +513,7 @@ function BrandingCard() {
     try {
       const buf = new Uint8Array(await file.arrayBuffer());
       let bin = "";
-      for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]!);
+      for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i] ?? 0);
       await upload({
         data: { base64: btoa(bin), contentType: file.type as never },
       });
@@ -528,7 +544,7 @@ function BrandingCard() {
   };
 
   return (
-    <Card className="rounded-2xl">
+    <Card className="rounded-lg">
       <CardHeader>
         <CardTitle className="font-display">Identidade visual</CardTitle>
       </CardHeader>
@@ -608,16 +624,12 @@ function StatusBadge({
 }
 
 function NotificationSettingsCard() {
-  const [enabled, setEnabled] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    return isSoundEnabled();
-  });
-  useEffect(() => {
-    setSoundEnabled(enabled);
-  }, [enabled]);
+  const [enabled, setEnabled] = useState(true);
+  useEffect(() => { setEnabled(isSoundEnabled()); }, []);
+  const changeSound = (value: boolean) => { setEnabled(value); setSoundEnabled(value); };
 
   return (
-    <Card className="rounded-2xl">
+    <Card className="rounded-lg">
       <CardHeader>
         <CardTitle className="font-display">Notificações do painel</CardTitle>
       </CardHeader>
@@ -637,7 +649,7 @@ function NotificationSettingsCard() {
               </p>
             </div>
           </div>
-          <Switch checked={enabled} onCheckedChange={setEnabled} />
+          <Switch checked={enabled} onCheckedChange={changeSound} />
         </div>
         <div className="text-xs text-muted-foreground border-t border-border/50 pt-3">
           <strong className="text-foreground">Como funciona:</strong> mesmo com o painel fechado, o
@@ -664,7 +676,7 @@ function ServiceRow({
   useEffect(() => setDraft(service), [service]);
 
   return (
-    <div className="border border-border rounded-xl p-3 space-y-2 bg-secondary/30">
+    <div className="border border-border rounded-lg p-3 space-y-2 bg-secondary/30">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         <Input
           value={draft.nome}
