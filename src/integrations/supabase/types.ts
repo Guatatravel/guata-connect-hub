@@ -28,6 +28,7 @@ export type Database = {
           updated_at: string
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           cidade?: string | null
           created_at?: string
@@ -67,6 +68,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           categoria?: string | null
@@ -110,6 +112,7 @@ export type Database = {
           usa_base_descubra: boolean
           usa_base_local: boolean
         }
+        ComputedFields: never
         Insert: {
           agent_gender?: string
           ativo?: boolean
@@ -182,6 +185,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           audience?: string
           body?: string
@@ -237,6 +241,7 @@ export type Database = {
           session_id: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           created_at?: string
@@ -285,12 +290,13 @@ export type Database = {
           id: string
           image_url: string | null
           link_url: string | null
-          metadata: Json
+          metadata: NonNullable<Json>
           source: string
           status: Database["public"]["Enums"]["channel_post_status"]
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
@@ -301,7 +307,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           link_url?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           source?: string
           status?: Database["public"]["Enums"]["channel_post_status"]
           title: string
@@ -317,7 +323,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           link_url?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           source?: string
           status?: Database["public"]["Enums"]["channel_post_status"]
           title?: string
@@ -339,6 +345,7 @@ export type Database = {
           singleton: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           horario_atendimento?: string
@@ -387,6 +394,7 @@ export type Database = {
           text: string | null
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           comment_id?: string | null
           created_at?: string
@@ -421,7 +429,7 @@ export type Database = {
       }
       instagram_oauth_attempts: {
         Row: {
-          accounts: Json
+          accounts: NonNullable<Json>
           created_at: string
           error_message: string | null
           expires_at: string
@@ -430,8 +438,9 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          accounts?: Json
+          accounts?: NonNullable<Json>
           created_at?: string
           error_message?: string | null
           expires_at: string
@@ -441,9 +450,9 @@ export type Database = {
           user_id: string
         }
         Update: {
-          accounts?: Json
-          error_message?: string | null
+          accounts?: NonNullable<Json>
           created_at?: string
+          error_message?: string | null
           expires_at?: string
           id?: string
           organization_id?: string
@@ -473,6 +482,7 @@ export type Database = {
           updated_at: string
           whatsapp_number: string | null
         }
+        ComputedFields: never
         Insert: {
           access_token?: string | null
           comment_replies?: string[]
@@ -526,6 +536,7 @@ export type Database = {
           whatsapp_caption: string | null
           whatsapp_sendable: boolean
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -578,16 +589,17 @@ export type Database = {
           created_at: string
           direction: Database["public"]["Enums"]["message_direction"]
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           session_id: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           author: Database["public"]["Enums"]["message_author"]
           created_at?: string
           direction: Database["public"]["Enums"]["message_direction"]
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           session_id: string
           text: string
         }
@@ -596,7 +608,7 @@ export type Database = {
           created_at?: string
           direction?: Database["public"]["Enums"]["message_direction"]
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           session_id?: string
           text?: string
         }
@@ -610,6 +622,81 @@ export type Database = {
           },
         ]
       }
+      organization_ai_settings: {
+        Row: {
+          ai_provider: string
+          api_key: string | null
+          credits_blocked_period: string | null
+          elevenlabs_api_key: string | null
+          elevenlabs_voice_female_id: string | null
+          elevenlabs_voice_male_id: string | null
+          organization_id: string
+          updated_at: string
+          use_own_elevenlabs: boolean
+          use_own_key: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          ai_provider?: string
+          api_key?: string | null
+          credits_blocked_period?: string | null
+          elevenlabs_api_key?: string | null
+          elevenlabs_voice_female_id?: string | null
+          elevenlabs_voice_male_id?: string | null
+          organization_id: string
+          updated_at?: string
+          use_own_elevenlabs?: boolean
+          use_own_key?: boolean
+        }
+        Update: {
+          ai_provider?: string
+          api_key?: string | null
+          credits_blocked_period?: string | null
+          elevenlabs_api_key?: string | null
+          elevenlabs_voice_female_id?: string | null
+          elevenlabs_voice_male_id?: string | null
+          organization_id?: string
+          updated_at?: string
+          use_own_elevenlabs?: boolean
+          use_own_key?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_ai_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_ai_usage: {
+        Row: {
+          calls: number
+          organization_id: string
+          period_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          calls?: number
+          organization_id: string
+          period_key: string
+        }
+        Update: {
+          calls?: number
+          organization_id?: string
+          period_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_ai_usage_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_members: {
         Row: {
           created_at: string
@@ -617,6 +704,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           organization_id: string
@@ -647,6 +735,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           audio_count?: number
           characters_used?: number
@@ -686,6 +775,7 @@ export type Database = {
           updated_at: string
           use_descubra_kb: boolean
         }
+        ComputedFields: never
         Insert: {
           access_liberado?: boolean
           allow_bot_audio?: boolean
@@ -738,6 +828,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           agency_contact_email?: string | null
           agency_contact_phone?: string | null
@@ -790,69 +881,13 @@ export type Database = {
           },
         ]
       }
-      organization_ai_settings: {
-        Row: {
-          ai_provider: string
-          api_key: string | null
-          credits_blocked_period: string | null
-          elevenlabs_api_key: string | null
-          elevenlabs_voice_female_id: string | null
-          elevenlabs_voice_male_id: string | null
-          organization_id: string
-          updated_at: string
-          use_own_elevenlabs: boolean
-          use_own_key: boolean
-        }
-        Insert: {
-          ai_provider?: string
-          api_key?: string | null
-          credits_blocked_period?: string | null
-          elevenlabs_api_key?: string | null
-          elevenlabs_voice_female_id?: string | null
-          elevenlabs_voice_male_id?: string | null
-          organization_id: string
-          updated_at?: string
-          use_own_elevenlabs?: boolean
-          use_own_key?: boolean
-        }
-        Update: {
-          ai_provider?: string
-          api_key?: string | null
-          credits_blocked_period?: string | null
-          elevenlabs_api_key?: string | null
-          elevenlabs_voice_female_id?: string | null
-          elevenlabs_voice_male_id?: string | null
-          organization_id?: string
-          updated_at?: string
-          use_own_elevenlabs?: boolean
-          use_own_key?: boolean
-        }
-        Relationships: []
-      }
-      organization_ai_usage: {
-        Row: {
-          calls: number
-          organization_id: string
-          period_key: string
-        }
-        Insert: {
-          calls?: number
-          organization_id: string
-          period_key: string
-        }
-        Update: {
-          calls?: number
-          organization_id?: string
-          period_key?: string
-        }
-        Relationships: []
-      }
       platform_ai_policy: {
         Row: {
           credits_blocked_period: string | null
           id: number
           reply_cap: number | null
         }
+        ComputedFields: never
         Insert: {
           credits_blocked_period?: string | null
           id: number
@@ -875,6 +910,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active_organization_id?: string | null
           created_at?: string
@@ -911,6 +947,7 @@ export type Database = {
           organization_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -944,7 +981,7 @@ export type Database = {
           dossie: Json | null
           dossie_at: string | null
           id: string
-          intake_data: Json
+          intake_data: NonNullable<Json>
           intake_state: string | null
           last_message_at: string
           line: Database["public"]["Enums"]["channel_line"]
@@ -954,6 +991,7 @@ export type Database = {
           staff_seen_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           assigned_to?: string | null
@@ -962,7 +1000,7 @@ export type Database = {
           dossie?: Json | null
           dossie_at?: string | null
           id?: string
-          intake_data?: Json
+          intake_data?: NonNullable<Json>
           intake_state?: string | null
           last_message_at?: string
           line: Database["public"]["Enums"]["channel_line"]
@@ -980,7 +1018,7 @@ export type Database = {
           dossie?: Json | null
           dossie_at?: string | null
           id?: string
-          intake_data?: Json
+          intake_data?: NonNullable<Json>
           intake_state?: string | null
           last_message_at?: string
           line?: Database["public"]["Enums"]["channel_line"]
@@ -1012,13 +1050,14 @@ export type Database = {
           id: string
           orcamento_brl: number | null
           origem: string | null
-          preferencias: Json
+          preferencias: NonNullable<Json>
           protocol: string
           session_id: string
           staff_seen_at: string | null
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           adultos?: number | null
           assigned_to?: string | null
@@ -1030,7 +1069,7 @@ export type Database = {
           id?: string
           orcamento_brl?: number | null
           origem?: string | null
-          preferencias?: Json
+          preferencias?: NonNullable<Json>
           protocol: string
           session_id: string
           staff_seen_at?: string | null
@@ -1048,7 +1087,7 @@ export type Database = {
           id?: string
           orcamento_brl?: number | null
           origem?: string | null
-          preferencias?: Json
+          preferencias?: NonNullable<Json>
           protocol?: string
           session_id?: string
           staff_seen_at?: string | null
@@ -1072,6 +1111,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1086,60 +1126,10 @@ export type Database = {
         }
         Relationships: []
       }
-      whatsapp_templates: {
-        Row: {
-          body_text: string
-          category: string
-          components: Json
-          created_at: string
-          id: string
-          language: string
-          meta_template_id: string | null
-          name: string
-          organization_id: string
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          body_text?: string
-          category?: string
-          components?: Json
-          created_at?: string
-          id?: string
-          language?: string
-          meta_template_id?: string | null
-          name: string
-          organization_id: string
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          body_text?: string
-          category?: string
-          components?: Json
-          created_at?: string
-          id?: string
-          language?: string
-          meta_template_id?: string | null
-          name?: string
-          organization_id?: string
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "whatsapp_templates_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       whatsapp_channels: {
         Row: {
           access_token: string | null
-          coexistence_meta: Json
+          coexistence_meta: NonNullable<Json>
           created_at: string
           id: string
           is_active: boolean
@@ -1150,9 +1140,10 @@ export type Database = {
           updated_at: string
           waba_id: string | null
         }
+        ComputedFields: never
         Insert: {
           access_token?: string | null
-          coexistence_meta?: Json
+          coexistence_meta?: NonNullable<Json>
           created_at?: string
           id?: string
           is_active?: boolean
@@ -1165,7 +1156,7 @@ export type Database = {
         }
         Update: {
           access_token?: string | null
-          coexistence_meta?: Json
+          coexistence_meta?: NonNullable<Json>
           created_at?: string
           id?: string
           is_active?: boolean
@@ -1194,12 +1185,13 @@ export type Database = {
           id: string
           line: string | null
           message_ids: string[]
-          payload: Json
+          payload: NonNullable<Json>
           phone_number_id: string | null
           processed: boolean
           signature_header: string | null
           signature_ok: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error?: string | null
@@ -1207,7 +1199,7 @@ export type Database = {
           id?: string
           line?: string | null
           message_ids?: string[]
-          payload?: Json
+          payload?: NonNullable<Json>
           phone_number_id?: string | null
           processed?: boolean
           signature_header?: string | null
@@ -1220,7 +1212,7 @@ export type Database = {
           id?: string
           line?: string | null
           message_ids?: string[]
-          payload?: Json
+          payload?: NonNullable<Json>
           phone_number_id?: string | null
           processed?: boolean
           signature_header?: string | null
@@ -1233,6 +1225,7 @@ export type Database = {
           created_at: string
           message_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           message_id: string
@@ -1243,12 +1236,63 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_templates: {
+        Row: {
+          body_text: string
+          category: string
+          components: NonNullable<Json>
+          created_at: string
+          id: string
+          language: string
+          meta_template_id: string | null
+          name: string
+          organization_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_text?: string
+          category?: string
+          components?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          language?: string
+          meta_template_id?: string | null
+          name: string
+          organization_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          body_text?: string
+          category?: string
+          components?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          language?: string
+          meta_template_id?: string | null
+          name?: string
+          organization_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      generate_protocol: { Args: never; Returns: string }
+      generate_protocol: { Args: Record<PropertyKey, never>; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1257,6 +1301,10 @@ export type Database = {
         Returns: boolean
       }
       is_staff: { Args: { _uid: string }; Returns: boolean }
+      user_can_manage_org_whatsapp: {
+        Args: { _org_id: string; _uid: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "consultor"
