@@ -382,6 +382,73 @@ export type Database = {
           },
         ]
       }
+      fraud_flags: {
+        Row: {
+          card_hash: string | null
+          card_masked: string | null
+          cpf_hash: string | null
+          created_at: string
+          created_by: string | null
+          document_hash: string | null
+          evidence: NonNullable<Json>
+          id: string
+          notes: string | null
+          organization_id: string
+          phone_hash: string | null
+          reason: string
+          revoked_at: string | null
+          session_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          card_hash?: string | null
+          card_masked?: string | null
+          cpf_hash?: string | null
+          created_at?: string
+          created_by?: string | null
+          document_hash?: string | null
+          evidence?: NonNullable<Json>
+          id?: string
+          notes?: string | null
+          organization_id: string
+          phone_hash?: string | null
+          reason: string
+          revoked_at?: string | null
+          session_id?: string | null
+        }
+        Update: {
+          card_hash?: string | null
+          card_masked?: string | null
+          cpf_hash?: string | null
+          created_at?: string
+          created_by?: string | null
+          document_hash?: string | null
+          evidence?: NonNullable<Json>
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          phone_hash?: string | null
+          reason?: string
+          revoked_at?: string | null
+          session_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fraud_flags_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fraud_flags_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       instagram_events: {
         Row: {
           comment_id: string | null

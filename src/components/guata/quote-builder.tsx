@@ -80,7 +80,14 @@ export function QuoteBuilder({ onUseMessage }: { onUseMessage: (t: string) => vo
         className="w-full"
         onClick={() => onUseMessage(reservationDataRequest(passengers))}
       >
-        Cliente fechou? Pedir dados da reserva
+        Cliente fechou? Pedir dados da reserva (nacional)
+      </Button>
+      <Button
+        variant="outline"
+        className="w-full"
+        onClick={() => onUseMessage(reservationDataRequest(passengers, true))}
+      >
+        Pedir dados da reserva (internacional)
       </Button>
     </div>
   );
