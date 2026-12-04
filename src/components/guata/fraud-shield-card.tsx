@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Paperclip, ShieldAlert, ShieldOff, X } from "lucide-react";
+import { Paperclip, ShieldAlert, ShieldOff } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
@@ -32,10 +32,12 @@ import {
 } from "@/lib/fraud-shield.functions";
 import { FRAUD_REASONS, type FraudReason } from "@/lib/fraud-shield.shared";
 import { FieldHint } from "@/components/guata/field-hint";
+import {
+  EvidencePendingList,
+  type PendingEvidenceFile,
+} from "@/components/guata/evidence-pending-list";
 
 const reasonEntries = Object.entries(FRAUD_REASONS) as [FraudReason, string][];
-
-type PendingFile = { file: File; id: string };
 
 async function fileToUpload(file: File) {
   const buf = await file.arrayBuffer();
@@ -64,7 +66,7 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
   const [cpf, setCpf] = useState("");
   const [card, setCard] = useState("");
   const [document, setDocument] = useState("");
-  const [files, setFiles] = useState<PendingFile[]>([]);
+  const [files, setFiles] = useState<PendingEvidenceFile[]>([]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["session-shield", sessionId],
@@ -241,8 +243,8 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
             <DialogHeader>
               <DialogTitle>Sinalizar risco / blacklist</DialogTitle>
               <DialogDescription>
-                Só o que você anexar aqui vai para a validação Guatá. O restante do WhatsApp permanece
-                só na sua agência. Dados sensíveis viram impressão digital (hash).
+                Informe dados da <strong className="font-medium text-foreground">pessoa suspeita</strong>.
+                Só o que você anexar sobe; o restante do WhatsApp fica na agência. Sensíveis viram hash.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
@@ -250,7 +252,7 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
                 <Label>
                   <FieldHint
                     label="Motivo"
-                    hint="Classifica o tipo de risco na lista colaborativa (cartão de terceiro, documento falso, etc.)."
+                    hint="Tipo de risco da pessoa suspeita (cartão de terceiro, documento falso, etc.)."
                   />
                 </Label>
                 <Select value={reason} onValueChange={(v) => setReason(v as FraudReason)}>
@@ -270,7 +272,7 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
                 <Label>
                   <FieldHint
                     label="Anotações internas (opcional)"
-                    hint="Contexto para a validação Guatá. O restante do WhatsApp desta conversa não é enviado."
+                    hint="Contexto sobre a pessoa suspeita para a validação Guatá. O chat inteiro não é enviado."
                   />
                 </Label>
                 <Textarea
@@ -284,8 +286,8 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
                 <div className="space-y-1">
                   <Label>
                     <FieldHint
-                      label="CPF (opcional)"
-                      hint="Não guardamos o CPF cru: só um hash irreversível para cruzar alertas."
+                      label="CPF da pessoa suspeita (opcional)"
+                      hint="CPF dela — não da agência. Só hash irreversível na lista."
                     />
                   </Label>
                   <Input value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="Só dígitos" />
@@ -293,8 +295,8 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
                 <div className="space-y-1">
                   <Label>
                     <FieldHint
-                      label="Cartão (opcional)"
-                      hint="Guardamos só BIN + últimos 4 (máscara). O número completo vira hash."
+                      label="Cartão suspeito (opcional)"
+                      hint="Cartão usado no golpe. Guardamos só BIN + finais; o resto vira hash."
                     />
                   </Label>
                   <Input
@@ -307,8 +309,8 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
               <div className="space-y-1">
                 <Label>
                   <FieldHint
-                    label="Documento (opcional)"
-                    hint="RG, passaporte ou outro identificador — também vira hash, sem texto cru na lista."
+                    label="Documento da pessoa suspeita (opcional)"
+                    hint="RG/passaporte dela — vira hash, sem texto cru."
                   />
                 </Label>
                 <Input
@@ -320,8 +322,8 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
               <div className="space-y-2">
                 <Label>
                   <FieldHint
-                    label="Evidências (áudio, imagem, PDF, docs — ilimitado)"
-                    hint="Só o que você anexar aqui sobe. O restante do WhatsApp permanece só na sua agência."
+                    label="Evidências (áudio, imagem, PDF, docs)"
+                    hint="Provas do caso. Use o olho para ver antes de enviar. O WhatsApp não é copiado."
                   />
                 </Label>
                 <input
@@ -336,29 +338,12 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
                   <Paperclip className="h-4 w-4 mr-1" />
                   Anexar arquivos
                 </Button>
-                {files.length > 0 && (
-                  <ul className="space-y-1 text-xs">
-                    {files.map((f) => (
-                      <li
-                        key={f.id}
-                        className="flex items-center justify-between gap-2 rounded border px-2 py-1"
-                      >
-                        <span className="truncate">
-                          {f.file.name} ({Math.round(f.file.size / 1024)} KB)
-                        </span>
-                        <button
-                          type="button"
-                          className="shrink-0 text-muted-foreground hover:text-foreground"
-                          onClick={() => setFiles((prev) => prev.filter((x) => x.id !== f.id))}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <EvidencePendingList
+                  files={files}
+                  onRemove={(id) => setFiles((prev) => prev.filter((x) => x.id !== id))}
+                />
                 <p className="text-[11px] text-muted-foreground">
-                  Até 25 MB por arquivo. Quantidade livre. Sem anexo, a flag sobe só com motivo/hashes.
+                  Até 25 MB por arquivo. Clique no olho para pré-visualizar antes de confirmar.
                 </p>
               </div>
             </div>

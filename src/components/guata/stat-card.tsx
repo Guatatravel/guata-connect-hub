@@ -24,7 +24,7 @@ export function StatCard({
           className={cn(
             "h-12 w-12 rounded-xl flex items-center justify-center",
             accent
-              ? "bg-accent/30 text-accent-foreground"
+              ? "bg-accent text-accent-foreground shadow-sm"
               : "bg-primary/10 text-primary",
           )}
         >

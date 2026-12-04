@@ -1,27 +1,53 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchLogoUrl } from "@/lib/branding.functions";
+import { useServerFn } from "@tanstack/react-start";
+import { fetchActiveOrgLogoUrl, fetchLogoUrl } from "@/lib/branding.functions";
 import { cn } from "@/lib/utils";
 
 export const logoQueryKey = ["branding-logo"] as const;
+export const orgLogoQueryKey = (organizationId?: string | null) =>
+  ["branding-logo-org", organizationId ?? "none"] as const;
 
-export function useLogoUrl() {
+/** Login / páginas públicas — logo Guatá. */
+export function useLogoUrl(enabled = true) {
   return useQuery({
     queryKey: logoQueryKey,
     queryFn: async () => (await fetchLogoUrl()).url,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
+    enabled,
+  });
+}
+
+/** Painel autenticado — logo da org ativa. */
+export function useOrgLogoUrl(organizationId?: string | null, enabled = true) {
+  const fetchFn = useServerFn(fetchActiveOrgLogoUrl);
+  return useQuery({
+    queryKey: orgLogoQueryKey(organizationId),
+    queryFn: async () => {
+      const r = await fetchFn();
+      return r.url;
+    },
+    staleTime: 60 * 1000,
+    enabled,
   });
 }
 
 export function BrandLogo({
   className,
   fallbackClassName,
+  scope = "public",
+  organizationId,
 }: {
   className?: string;
   fallbackClassName?: string;
+  /** public = Guatá (login); org = agência ativa no painel */
+  scope?: "public" | "org";
+  organizationId?: string | null;
 }) {
-  const { data: url, isPending } = useLogoUrl();
+  const publicLogo = useLogoUrl(scope === "public");
+  const orgLogo = useOrgLogoUrl(organizationId, scope === "org");
+  const { data: url, isPending } = scope === "org" ? orgLogo : publicLogo;
+
   if (isPending) {
-    // Espaço neutro enquanto carrega — evita o "pisca" emoji → logo
     return <div className={cn("rounded-full bg-muted", className)} aria-hidden />;
   }
   if (url) {
@@ -36,7 +62,7 @@ export function BrandLogo({
   return (
     <div
       className={cn(
-        "rounded-full bg-accent flex items-center justify-center shadow-sm",
+        "rounded-full bg-accent flex items-center justify-center shadow-sm text-accent-foreground",
         className,
         fallbackClassName,
       )}

@@ -309,12 +309,16 @@ export async function listAdminFraudFlags(filter: "pendente" | "validado_guata" 
   }
   return (data ?? []).map((r) => {
     const evidence = Array.isArray(r.evidence) ? (r.evidence as ShieldEvidenceItem[]) : [];
+    const reasonKey = (Object.keys(FRAUD_REASONS).includes(r.reason)
+      ? r.reason
+      : "outro") as FraudReason;
     return {
       id: r.id,
       organizationId: r.organization_id,
       organizationName: orgNames.get(r.organization_id) ?? "Agência",
       sessionId: r.session_id,
-      reason: FRAUD_REASONS[r.reason as FraudReason] ?? r.reason,
+      reasonKey,
+      reason: FRAUD_REASONS[reasonKey] ?? r.reason,
       notes: r.notes,
       cardMasked: r.card_masked,
       createdAt: r.created_at,
@@ -324,6 +328,7 @@ export async function listAdminFraudFlags(filter: "pendente" | "validado_guata" 
       hasPhoneHash: Boolean(r.phone_hash),
       hasCpfHash: Boolean(r.cpf_hash),
       hasDocHash: Boolean(r.document_hash),
+      hasCardHash: Boolean(r.card_hash),
       evidence: evidence.map((e) => ({
         path: e.path,
         mime: e.mime,
@@ -333,6 +338,71 @@ export async function listAdminFraudFlags(filter: "pendente" | "validado_guata" 
       })),
     };
   });
+}
+
+/** Admin edita pacote da sinalização (hashes novos / notas / anexos adicionais). */
+export async function updateAdminFraudFlag(input: {
+  flagId: string;
+  userId: string;
+  reason: FraudReason;
+  notes?: string | undefined;
+  phone?: string | undefined;
+  cpf?: string | undefined;
+  card?: string | undefined;
+  document?: string | undefined;
+  adminNotes?: string | undefined;
+  evidenceUploads?: ShieldEvidenceUpload[] | undefined;
+  clearPhone?: boolean;
+  clearCpf?: boolean;
+  clearCard?: boolean;
+  clearDocument?: boolean;
+}) {
+  const { data: existing, error: loadErr } = await supabaseAdmin
+    .from("fraud_flags")
+    .select("id, organization_id, evidence")
+    .eq("id", input.flagId)
+    .maybeSingle();
+  if (loadErr || !existing) throw new Error("Sinalização não encontrada.");
+
+  const prevEvidence = Array.isArray(existing.evidence)
+    ? (existing.evidence as ShieldEvidenceItem[])
+    : [];
+  const added = await storeShieldEvidence(
+    existing.organization_id as string,
+    input.evidenceUploads ?? [],
+  );
+
+  const patch: Record<string, unknown> = {
+    reason: input.reason,
+    notes: input.notes?.slice(0, 2000) ?? null,
+    admin_notes: input.adminNotes?.slice(0, 2000) ?? null,
+    evidence: [...prevEvidence, ...added] as never,
+  };
+
+  if (input.clearPhone) patch["phone_hash"] = null;
+  else if (input.phone?.trim()) patch["phone_hash"] = await hashIdentifier("phone", input.phone);
+
+  if (input.clearCpf) patch["cpf_hash"] = null;
+  else if (input.cpf?.trim()) patch["cpf_hash"] = await hashIdentifier("cpf", input.cpf);
+
+  if (input.clearCard) {
+    patch["card_hash"] = null;
+    patch["card_masked"] = null;
+  } else if (input.card?.trim()) {
+    patch["card_hash"] = await hashIdentifier("card", input.card);
+    patch["card_masked"] = maskCard(input.card);
+  }
+
+  if (input.clearDocument) patch["document_hash"] = null;
+  else if (input.document?.trim()) {
+    patch["document_hash"] = await hashIdentifier("doc", input.document);
+  }
+
+  const { error } = await supabaseAdmin
+    .from("fraud_flags")
+    .update(patch as never)
+    .eq("id", input.flagId);
+  if (error) throw new Error("Não foi possível editar a sinalização.");
 }
 
 export async function setFraudFlagStatus(input: {

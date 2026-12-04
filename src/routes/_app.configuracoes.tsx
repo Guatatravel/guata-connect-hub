@@ -18,7 +18,11 @@ import {
   sendTestDescubraEvent,
 } from "@/lib/diagnostics.functions";
 import { uploadLogo, resetLogo } from "@/lib/branding.functions";
-import { BrandLogo, useLogoUrl, logoQueryKey } from "@/components/guata/brand-logo";
+import {
+  BrandLogo,
+  useOrgLogoUrl,
+  orgLogoQueryKey,
+} from "@/components/guata/brand-logo";
 import type { AgencyService } from "@/types/guata";
 import {
   isSoundEnabled,
@@ -496,13 +500,19 @@ function DiagnosticsCard() {
 
 function BrandingCard() {
   const qc = useQueryClient();
-  const { data: logoUrl, isLoading } = useLogoUrl();
+  const { data: settings } = useQuery({
+    queryKey: ["settings"],
+    queryFn: () => api.getSettings(),
+  });
+  const orgId = settings?.organizationId ?? null;
+  const { data: logoUrl, isLoading } = useOrgLogoUrl(orgId);
   const upload = useServerFn(uploadLogo);
   const reset = useServerFn(resetLogo);
   const [busy, setBusy] = useState(false);
 
-  const afterChange = () => {
-    qc.invalidateQueries({ queryKey: logoQueryKey });
+  const afterChange = (organizationId?: string | null) => {
+    void qc.invalidateQueries({ queryKey: orgLogoQueryKey(organizationId ?? orgId) });
+    void qc.invalidateQueries({ queryKey: ["branding-logo"] });
   };
 
   const onFile = async (file: File) => {
@@ -520,17 +530,13 @@ function BrandingCard() {
       const buf = new Uint8Array(await file.arrayBuffer());
       let bin = "";
       for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i] ?? 0);
-      await upload({
+      const r = await upload({
         data: { base64: btoa(bin), contentType: file.type as never },
       });
-      afterChange();
-      toast.success("Logo atualizada");
+      afterChange(r.organizationId);
+      toast.success("Logo atualizada nesta agência");
     } catch (e) {
-      toast.error(
-        e instanceof Error && e.message.includes("administradores")
-          ? "Apenas administradores podem trocar a logo."
-          : "Falha ao enviar a logo",
-      );
+      toast.error(e instanceof Error ? e.message : "Falha ao enviar a logo");
     } finally {
       setBusy(false);
     }
@@ -539,11 +545,11 @@ function BrandingCard() {
   const onReset = async () => {
     setBusy(true);
     try {
-      await reset({ data: undefined as never });
-      afterChange();
-      toast.success("Logo padrão restaurada");
-    } catch {
-      toast.error("Falha ao restaurar a logo");
+      const r = await reset({ data: undefined as never });
+      afterChange(r.organizationId);
+      toast.success("Logo padrão restaurada nesta agência");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao restaurar a logo");
     } finally {
       setBusy(false);
     }
@@ -559,16 +565,16 @@ function BrandingCard() {
           {isLoading ? (
             <Skeleton className="h-16 w-16 rounded-full" />
           ) : (
-            <BrandLogo className="h-16 w-16 text-3xl" />
+            <BrandLogo className="h-16 w-16 text-3xl" scope="org" organizationId={orgId} />
           )}
           <div className="space-y-1">
-            <p className="font-medium text-foreground">Logo do portal</p>
+            <p className="font-medium text-foreground">Logo desta agência</p>
             <p className="text-muted-foreground text-xs">
-              Aparece na barra lateral e na tela de login. PNG, JPG, WEBP ou SVG
-              de até 2 MB. Só administradores podem alterar.
+              Aparece na barra lateral desta organização. PNG, JPG, WEBP ou SVG de até 2 MB.
+              Dono/admin da agência ou admin Guatá. A tela de login usa a logo da org Guatá.
             </p>
             <p className="text-muted-foreground text-xs">
-              {logoUrl ? "Logo personalizada ativa." : "Usando a logo padrão."}
+              {logoUrl ? "Logo personalizada ativa." : "Usando a logo padrão (castor)."}
             </p>
           </div>
         </div>

@@ -63,7 +63,7 @@ export function AppSidebar({
   gate,
 }: {
   counts?: Counts;
-  gate?: SidebarGate;
+  gate?: SidebarGate & { organizationId?: string | null };
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
@@ -78,7 +78,11 @@ export function AppSidebar({
     <Sidebar>
       <SidebarHeader>
         <div className="flex items-center gap-3 px-2 py-3">
-          <BrandLogo className="h-10 w-10 text-xl" />
+          <BrandLogo
+            className="h-10 w-10 text-xl"
+            scope="org"
+            organizationId={gate?.organizationId}
+          />
           <div className="flex flex-col min-w-0">
             <span className="font-semibold text-sidebar-foreground leading-tight">
               Guatá Channel

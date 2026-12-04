@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useRef, useState } from "react";
-import { Paperclip, Plus, ShieldAlert, X } from "lucide-react";
+import { Paperclip, Pencil, Plus, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,9 +31,14 @@ import {
   listAdminShieldFlags,
   reviewAdminShieldFlag,
   signedShieldEvidenceUrl,
+  updateAdminShieldFlag,
 } from "@/lib/fraud-shield.functions";
 import { FRAUD_REASONS, type FraudReason } from "@/lib/fraud-shield.shared";
 import { FieldHint } from "@/components/guata/field-hint";
+import {
+  EvidencePendingList,
+  type PendingEvidenceFile,
+} from "@/components/guata/evidence-pending-list";
 
 export const Route = createFileRoute("/_app/shield")({
   head: () => ({
@@ -49,7 +54,6 @@ export const Route = createFileRoute("/_app/shield")({
 });
 
 type Filter = "pendente" | "validado_guata" | "rejeitado" | "all";
-type PendingFile = { file: File; id: string };
 
 const reasonEntries = Object.entries(FRAUD_REASONS) as [FraudReason, string][];
 
@@ -68,11 +72,34 @@ async function fileToUpload(file: File) {
   };
 }
 
+function resetFormFields(setters: {
+  setReason: (v: FraudReason) => void;
+  setCreateNotes: (v: string) => void;
+  setAdminNotes: (v: string) => void;
+  setPhone: (v: string) => void;
+  setCpf: (v: string) => void;
+  setCard: (v: string) => void;
+  setDocument: (v: string) => void;
+  setFiles: (v: PendingEvidenceFile[]) => void;
+  setEditingId: (v: string | null) => void;
+}) {
+  setters.setReason("cartao_terceiro");
+  setters.setCreateNotes("");
+  setters.setAdminNotes("");
+  setters.setPhone("");
+  setters.setCpf("");
+  setters.setCard("");
+  setters.setDocument("");
+  setters.setFiles([]);
+  setters.setEditingId(null);
+}
+
 function ShieldAdminPage() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>("pendente");
   const [notes, setNotes] = useState<Record<string, string>>({});
-  const [createOpen, setCreateOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [reason, setReason] = useState<FraudReason>("cartao_terceiro");
   const [createNotes, setCreateNotes] = useState("");
   const [adminNotes, setAdminNotes] = useState("");
@@ -80,18 +107,80 @@ function ShieldAdminPage() {
   const [cpf, setCpf] = useState("");
   const [card, setCard] = useState("");
   const [document, setDocument] = useState("");
-  const [files, setFiles] = useState<PendingFile[]>([]);
+  const [files, setFiles] = useState<PendingEvidenceFile[]>([]);
+  const [existingHint, setExistingHint] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const listFn = useServerFn(listAdminShieldFlags);
   const reviewFn = useServerFn(reviewAdminShieldFlag);
   const createFn = useServerFn(createAdminShieldFlag);
+  const updateFn = useServerFn(updateAdminShieldFlag);
   const signFn = useServerFn(signedShieldEvidenceUrl);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["admin-shield-flags", filter],
     queryFn: () => listFn({ data: { filter } }),
   });
+
+  const formSetters = {
+    setReason,
+    setCreateNotes,
+    setAdminNotes,
+    setPhone,
+    setCpf,
+    setCard,
+    setDocument,
+    setFiles,
+    setEditingId,
+  };
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setExistingHint("");
+    resetFormFields(formSetters);
+  };
+
+  const openCreate = () => {
+    resetFormFields(formSetters);
+    setExistingHint("");
+    setFormOpen(true);
+  };
+
+  const openEdit = (f: {
+    id: string;
+    reasonKey: FraudReason;
+    notes: string | null;
+    adminNotes: string | null;
+    hasPhoneHash: boolean;
+    hasCpfHash: boolean;
+    hasDocHash: boolean;
+    hasCardHash: boolean;
+    cardMasked: string | null;
+    evidence: unknown[];
+  }) => {
+    setEditingId(f.id);
+    setReason(f.reasonKey);
+    setCreateNotes(f.notes ?? "");
+    setAdminNotes(f.adminNotes ?? "");
+    setPhone("");
+    setCpf("");
+    setCard("");
+    setDocument("");
+    setFiles([]);
+    const bits = [
+      f.hasPhoneHash ? "telefone" : null,
+      f.hasCpfHash ? "CPF" : null,
+      f.hasCardHash || f.cardMasked ? `cartão${f.cardMasked ? ` (${f.cardMasked})` : ""}` : null,
+      f.hasDocHash ? "documento" : null,
+      f.evidence.length ? `${f.evidence.length} anexo(s)` : null,
+    ].filter(Boolean);
+    setExistingHint(
+      bits.length
+        ? `Já na lista: ${bits.join(", ")}. Deixe o campo em branco para manter; preencha para substituir o hash.`
+        : "Nenhum hash ainda — preencha os dados da pessoa suspeita.",
+    );
+    setFormOpen(true);
+  };
 
   const reviewMut = useMutation({
     mutationFn: (input: {
@@ -112,9 +201,24 @@ function ShieldAdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const createMut = useMutation({
+  const saveMut = useMutation({
     mutationFn: async () => {
       const evidence = await Promise.all(files.map((f) => fileToUpload(f.file)));
+      if (editingId) {
+        return updateFn({
+          data: {
+            flagId: editingId,
+            reason,
+            notes: createNotes.trim() || undefined,
+            adminNotes: adminNotes.trim() || undefined,
+            phone: phone.trim() || undefined,
+            cpf: cpf.trim() || undefined,
+            card: card.trim() || undefined,
+            document: document.trim() || undefined,
+            evidence: evidence.length ? evidence : undefined,
+          },
+        });
+      }
       return createFn({
         data: {
           reason,
@@ -129,19 +233,12 @@ function ShieldAdminPage() {
       });
     },
     onSuccess: () => {
-      toast.success("Sinalização Guatá registrada e validada");
-      setCreateOpen(false);
-      setCreateNotes("");
-      setAdminNotes("");
-      setPhone("");
-      setCpf("");
-      setCard("");
-      setDocument("");
-      setFiles([]);
-      setFilter("validado_guata");
+      toast.success(editingId ? "Sinalização editada" : "Sinalização Guatá registrada e validada");
+      closeForm();
+      if (!editingId) setFilter("validado_guata");
       void qc.invalidateQueries({ queryKey: ["admin-shield-flags"] });
     },
-    onError: (e: Error) => toast.error(e.message || "Não foi possível registrar"),
+    onError: (e: Error) => toast.error(e.message || "Não foi possível salvar"),
   });
 
   const openEvidence = async (path: string) => {
@@ -183,7 +280,7 @@ function ShieldAdminPage() {
             agências.
           </p>
         </div>
-        <Button type="button" onClick={() => setCreateOpen(true)}>
+        <Button type="button" onClick={openCreate}>
           <Plus className="h-4 w-4 mr-1" />
           Nova sinalização Guatá
         </Button>
@@ -280,6 +377,27 @@ function ShieldAdminPage() {
                 <div className="flex flex-wrap gap-2">
                   <Button
                     size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      openEdit({
+                        id: f.id,
+                        reasonKey: f.reasonKey,
+                        notes: f.notes,
+                        adminNotes: f.adminNotes,
+                        hasPhoneHash: f.hasPhoneHash,
+                        hasCpfHash: f.hasCpfHash,
+                        hasDocHash: f.hasDocHash,
+                        hasCardHash: f.hasCardHash,
+                        cardMasked: f.cardMasked,
+                        evidence: f.evidence,
+                      })
+                    }
+                  >
+                    <Pencil className="h-3.5 w-3.5 mr-1" />
+                    Editar
+                  </Button>
+                  <Button
+                    size="sm"
                     disabled={reviewMut.isPending || f.status === "validado_guata"}
                     onClick={() =>
                       reviewMut.mutate({ flagId: f.id, status: "validado_guata" })
@@ -312,21 +430,34 @@ function ShieldAdminPage() {
         </div>
       )}
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog
+        open={formOpen}
+        onOpenChange={(o) => {
+          if (!o) closeForm();
+          else setFormOpen(true);
+        }}
+      >
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nova sinalização Guatá</DialogTitle>
+            <DialogTitle>
+              {editingId ? "Editar sinalização Guatá" : "Nova sinalização Guatá"}
+            </DialogTitle>
             <DialogDescription>
-              Registra um golpe na lista colaborativa já validado. Não abre conversas de agências —
-              só hashes e anexos que você enviar aqui.
+              Dados da <strong className="font-medium text-foreground">pessoa suspeita</strong>{" "}
+              (hashes + anexos). Não abre WhatsApp de agências.
             </DialogDescription>
           </DialogHeader>
+          {existingHint && (
+            <p className="text-xs rounded-md border bg-muted/50 px-3 py-2 text-muted-foreground">
+              {existingHint}
+            </p>
+          )}
           <div className="space-y-3">
             <div className="space-y-1">
               <Label>
                 <FieldHint
                   label="Motivo"
-                  hint="Classifica o tipo de risco na lista colaborativa (cartão de terceiro, documento falso, etc.)."
+                  hint="Tipo de risco associado à pessoa suspeita (cartão de terceiro, documento falso, etc.)."
                 />
               </Label>
               <Select value={reason} onValueChange={(v) => setReason(v as FraudReason)}>
@@ -345,8 +476,8 @@ function ShieldAdminPage() {
             <div className="space-y-1">
               <Label>
                 <FieldHint
-                  label="Telefone (opcional)"
-                  hint="Vira impressão digital (hash). Outras agências só veem alerta de risco — nunca o número completo."
+                  label="Telefone da pessoa suspeita (opcional)"
+                  hint="Telefone dela — vira hash. Outras agências só veem alerta, nunca o número."
                 />
               </Label>
               <Input
@@ -359,8 +490,8 @@ function ShieldAdminPage() {
               <div className="space-y-1">
                 <Label>
                   <FieldHint
-                    label="CPF (opcional)"
-                    hint="Não guardamos o CPF cru: só um hash irreversível para cruzar alertas."
+                    label="CPF da pessoa suspeita (opcional)"
+                    hint="CPF dela (não da agência). Não guardamos o valor cru — só hash irreversível."
                   />
                 </Label>
                 <Input value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="Só dígitos" />
@@ -368,8 +499,8 @@ function ShieldAdminPage() {
               <div className="space-y-1">
                 <Label>
                   <FieldHint
-                    label="Cartão (opcional)"
-                    hint="Guardamos só BIN + últimos 4 (máscara). O número completo vira hash."
+                    label="Cartão suspeito (opcional)"
+                    hint="Cartão usado no golpe. Guardamos só BIN + finais; o restante vira hash."
                   />
                 </Label>
                 <Input
@@ -382,8 +513,8 @@ function ShieldAdminPage() {
             <div className="space-y-1">
               <Label>
                 <FieldHint
-                  label="Documento (opcional)"
-                  hint="RG, passaporte ou outro identificador — também vira hash, sem texto cru na lista."
+                  label="Documento da pessoa suspeita (opcional)"
+                  hint="RG, passaporte ou outro doc dela — vira hash, sem texto cru na lista."
                 />
               </Label>
               <Input
@@ -396,7 +527,7 @@ function ShieldAdminPage() {
               <Label>
                 <FieldHint
                   label="Descrição / contexto"
-                  hint="Resumo do ocorrido na sinalização. Não abre o WhatsApp da agência."
+                  hint="O que a pessoa suspeita fez. Não inclui o WhatsApp da agência."
                 />
               </Label>
               <Textarea
@@ -410,7 +541,7 @@ function ShieldAdminPage() {
               <Label>
                 <FieldHint
                   label="Nota interna admin (opcional)"
-                  hint="Visível só para a equipe Guatá na validação — não aparece para outras agências."
+                  hint="Só equipe Guatá. Não aparece para outras agências."
                 />
               </Label>
               <Textarea
@@ -424,7 +555,7 @@ function ShieldAdminPage() {
               <Label>
                 <FieldHint
                   label="Evidências (áudio, imagem, PDF, docs)"
-                  hint="Só o que você anexar aqui sobe para a lista. O restante do chat da agência não é lido nem copiado."
+                  hint="Provas do caso. Use o olho para ver antes de enviar. Em edição, novos anexos somam aos já existentes."
                 />
               </Label>
               <input
@@ -439,38 +570,21 @@ function ShieldAdminPage() {
                 <Paperclip className="h-4 w-4 mr-1" />
                 Anexar arquivos
               </Button>
-              {files.length > 0 && (
-                <ul className="space-y-1 text-xs">
-                  {files.map((f) => (
-                    <li
-                      key={f.id}
-                      className="flex items-center justify-between gap-2 rounded border px-2 py-1"
-                    >
-                      <span className="truncate">
-                        {f.file.name} ({Math.round(f.file.size / 1024)} KB)
-                      </span>
-                      <button
-                        type="button"
-                        className="shrink-0 text-muted-foreground hover:text-foreground"
-                        onClick={() => setFiles((prev) => prev.filter((x) => x.id !== f.id))}
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <EvidencePendingList
+                files={files}
+                onRemove={(id) => setFiles((prev) => prev.filter((x) => x.id !== id))}
+              />
               <p className="text-[11px] text-muted-foreground">
-                Até 25 MB por arquivo. Informe telefone/CPF/cartão/doc ou pelo menos um anexo.
+                Até 25 MB por arquivo. Clique no olho para pré-visualizar antes de salvar.
               </p>
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+            <Button type="button" variant="outline" onClick={closeForm}>
               Cancelar
             </Button>
-            <Button type="button" disabled={createMut.isPending} onClick={() => createMut.mutate()}>
-              Registrar e validar
+            <Button type="button" disabled={saveMut.isPending} onClick={() => saveMut.mutate()}>
+              {editingId ? "Salvar alterações" : "Registrar e validar"}
             </Button>
           </DialogFooter>
         </DialogContent>
