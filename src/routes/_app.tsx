@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, Navigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -13,6 +14,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeNotifications } from "@/hooks/use-realtime-notifications";
 import { fetchPanelAccessGate } from "@/lib/organizations.functions";
 import { AiQuotaBanner } from "@/components/guata/ai-quota-settings";
+import { fetchUiThemeSettings } from "@/lib/ui-theme.functions";
+import { DEFAULT_SIDEBAR_PRESET } from "@/lib/ui-theme.shared";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -61,6 +64,7 @@ function AppLayoutInner({
   gate,
 }: {
   gate?: {
+    organizationId?: string | null;
     organizationName?: string;
     isGlobalAdmin?: boolean;
     canManagePartners?: boolean;
@@ -68,6 +72,17 @@ function AppLayoutInner({
   };
 }) {
   const counts = useRealtimeNotifications();
+  const themeFn = useServerFn(fetchUiThemeSettings);
+  const { data: theme } = useQuery({
+    queryKey: ["ui-theme-effective", gate?.organizationId],
+    queryFn: () => themeFn(),
+  });
+
+  useEffect(() => {
+    const preset = theme?.effective ?? DEFAULT_SIDEBAR_PRESET;
+    document.documentElement.setAttribute("data-sidebar-theme", preset);
+  }, [theme?.effective]);
+
   return (
     <>
         <AppSidebar counts={counts} gate={gate} />

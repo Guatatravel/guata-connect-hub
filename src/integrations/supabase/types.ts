@@ -851,6 +851,7 @@ export type Database = {
           is_guata: boolean
           name: string
           shield_enabled_at: string | null
+          sidebar_preset: string | null
           slug: string
           updated_at: string
           use_descubra_kb: boolean
@@ -867,6 +868,7 @@ export type Database = {
           is_guata?: boolean
           name: string
           shield_enabled_at?: string | null
+          sidebar_preset?: string | null
           slug: string
           updated_at?: string
           use_descubra_kb?: boolean
@@ -878,6 +880,7 @@ export type Database = {
           bot_audio_monthly_cap?: number | null
           bot_paused_at?: string | null
           shield_enabled_at?: string | null
+          sidebar_preset?: string | null
           created_at?: string
           id?: string
           is_guata?: boolean
@@ -968,17 +971,20 @@ export type Database = {
           credits_blocked_period: string | null
           id: number
           reply_cap: number | null
+          sidebar_preset: string
         }
         ComputedFields: never
         Insert: {
           credits_blocked_period?: string | null
           id: number
           reply_cap?: number | null
+          sidebar_preset?: string
         }
         Update: {
           credits_blocked_period?: string | null
           id?: number
           reply_cap?: number | null
+          sidebar_preset?: string
         }
         Relationships: []
       }

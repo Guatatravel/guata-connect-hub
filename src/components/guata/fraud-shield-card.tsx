@@ -31,6 +31,7 @@ import {
   revokeSessionFlag,
 } from "@/lib/fraud-shield.functions";
 import { FRAUD_REASONS, type FraudReason } from "@/lib/fraud-shield.shared";
+import { FieldHint } from "@/components/guata/field-hint";
 
 const reasonEntries = Object.entries(FRAUD_REASONS) as [FraudReason, string][];
 
@@ -246,7 +247,12 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
             </DialogHeader>
             <div className="space-y-3">
               <div className="space-y-1">
-                <Label>Motivo</Label>
+                <Label>
+                  <FieldHint
+                    label="Motivo"
+                    hint="Classifica o tipo de risco na lista colaborativa (cartão de terceiro, documento falso, etc.)."
+                  />
+                </Label>
                 <Select value={reason} onValueChange={(v) => setReason(v as FraudReason)}>
                   <SelectTrigger>
                     <SelectValue />
@@ -261,7 +267,12 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label>Anotações internas (opcional)</Label>
+                <Label>
+                  <FieldHint
+                    label="Anotações internas (opcional)"
+                    hint="Contexto para a validação Guatá. O restante do WhatsApp desta conversa não é enviado."
+                  />
+                </Label>
                 <Textarea
                   rows={3}
                   value={notes}
@@ -271,11 +282,21 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <Label>CPF (opcional)</Label>
+                  <Label>
+                    <FieldHint
+                      label="CPF (opcional)"
+                      hint="Não guardamos o CPF cru: só um hash irreversível para cruzar alertas."
+                    />
+                  </Label>
                   <Input value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="Só dígitos" />
                 </div>
                 <div className="space-y-1">
-                  <Label>Cartão (opcional)</Label>
+                  <Label>
+                    <FieldHint
+                      label="Cartão (opcional)"
+                      hint="Guardamos só BIN + últimos 4 (máscara). O número completo vira hash."
+                    />
+                  </Label>
                   <Input
                     value={card}
                     onChange={(e) => setCard(e.target.value)}
@@ -284,7 +305,12 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
                 </div>
               </div>
               <div className="space-y-1">
-                <Label>Documento (opcional)</Label>
+                <Label>
+                  <FieldHint
+                    label="Documento (opcional)"
+                    hint="RG, passaporte ou outro identificador — também vira hash, sem texto cru na lista."
+                  />
+                </Label>
                 <Input
                   value={document}
                   onChange={(e) => setDocument(e.target.value)}
@@ -292,7 +318,12 @@ export function FraudShieldCard({ sessionId }: { sessionId: string }) {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Evidências (áudio, imagem, PDF, docs — ilimitado)</Label>
+                <Label>
+                  <FieldHint
+                    label="Evidências (áudio, imagem, PDF, docs — ilimitado)"
+                    hint="Só o que você anexar aqui sobe. O restante do WhatsApp permanece só na sua agência."
+                  />
+                </Label>
                 <input
                   ref={fileRef}
                   type="file"

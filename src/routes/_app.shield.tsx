@@ -33,6 +33,7 @@ import {
   signedShieldEvidenceUrl,
 } from "@/lib/fraud-shield.functions";
 import { FRAUD_REASONS, type FraudReason } from "@/lib/fraud-shield.shared";
+import { FieldHint } from "@/components/guata/field-hint";
 
 export const Route = createFileRoute("/_app/shield")({
   head: () => ({
@@ -322,7 +323,12 @@ function ShieldAdminPage() {
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label>Motivo</Label>
+              <Label>
+                <FieldHint
+                  label="Motivo"
+                  hint="Classifica o tipo de risco na lista colaborativa (cartão de terceiro, documento falso, etc.)."
+                />
+              </Label>
               <Select value={reason} onValueChange={(v) => setReason(v as FraudReason)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -337,7 +343,12 @@ function ShieldAdminPage() {
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Telefone (opcional)</Label>
+              <Label>
+                <FieldHint
+                  label="Telefone (opcional)"
+                  hint="Vira impressão digital (hash). Outras agências só veem alerta de risco — nunca o número completo."
+                />
+              </Label>
               <Input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -346,11 +357,21 @@ function ShieldAdminPage() {
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label>CPF (opcional)</Label>
+                <Label>
+                  <FieldHint
+                    label="CPF (opcional)"
+                    hint="Não guardamos o CPF cru: só um hash irreversível para cruzar alertas."
+                  />
+                </Label>
                 <Input value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="Só dígitos" />
               </div>
               <div className="space-y-1">
-                <Label>Cartão (opcional)</Label>
+                <Label>
+                  <FieldHint
+                    label="Cartão (opcional)"
+                    hint="Guardamos só BIN + últimos 4 (máscara). O número completo vira hash."
+                  />
+                </Label>
                 <Input
                   value={card}
                   onChange={(e) => setCard(e.target.value)}
@@ -359,7 +380,12 @@ function ShieldAdminPage() {
               </div>
             </div>
             <div className="space-y-1">
-              <Label>Documento (opcional)</Label>
+              <Label>
+                <FieldHint
+                  label="Documento (opcional)"
+                  hint="RG, passaporte ou outro identificador — também vira hash, sem texto cru na lista."
+                />
+              </Label>
               <Input
                 value={document}
                 onChange={(e) => setDocument(e.target.value)}
@@ -367,7 +393,12 @@ function ShieldAdminPage() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Descrição / contexto</Label>
+              <Label>
+                <FieldHint
+                  label="Descrição / contexto"
+                  hint="Resumo do ocorrido na sinalização. Não abre o WhatsApp da agência."
+                />
+              </Label>
               <Textarea
                 rows={3}
                 value={createNotes}
@@ -376,7 +407,12 @@ function ShieldAdminPage() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Nota interna admin (opcional)</Label>
+              <Label>
+                <FieldHint
+                  label="Nota interna admin (opcional)"
+                  hint="Visível só para a equipe Guatá na validação — não aparece para outras agências."
+                />
+              </Label>
               <Textarea
                 rows={2}
                 value={adminNotes}
@@ -385,7 +421,12 @@ function ShieldAdminPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Evidências (áudio, imagem, PDF, docs)</Label>
+              <Label>
+                <FieldHint
+                  label="Evidências (áudio, imagem, PDF, docs)"
+                  hint="Só o que você anexar aqui sobe para a lista. O restante do chat da agência não é lido nem copiado."
+                />
+              </Label>
               <input
                 ref={fileRef}
                 type="file"

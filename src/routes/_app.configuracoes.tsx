@@ -31,6 +31,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WhatsAppChannelSettings } from "@/components/settings/whatsapp-channel-settings";
 import { InstagramChannelSettings } from "@/components/settings/instagram-channel-settings";
 import { ShieldSettingsCard } from "@/components/settings/shield-settings-card";
+import { AppearanceSettingsCard } from "@/components/settings/appearance-settings-card";
 import { BotPauseSettingsCard } from "@/components/settings/bot-pause-settings-card";
 import { AccountDangerZone } from "@/components/guata/account-danger-zone";
 
@@ -177,6 +178,7 @@ function ConfigPage() {
       </Card>
 
           <BotPauseSettingsCard />
+          <AppearanceSettingsCard />
           <BrandingCard />
           <NotificationSettingsCard />
           <QuickRepliesSettings />
