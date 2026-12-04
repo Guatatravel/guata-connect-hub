@@ -1,19 +1,38 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { ShieldAlert } from "lucide-react";
+import { useRef, useState } from "react";
+import { Paperclip, Plus, ShieldAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  createAdminShieldFlag,
   listAdminShieldFlags,
   reviewAdminShieldFlag,
   signedShieldEvidenceUrl,
 } from "@/lib/fraud-shield.functions";
+import { FRAUD_REASONS, type FraudReason } from "@/lib/fraud-shield.shared";
 
 export const Route = createFileRoute("/_app/shield")({
   head: () => ({
@@ -29,13 +48,43 @@ export const Route = createFileRoute("/_app/shield")({
 });
 
 type Filter = "pendente" | "validado_guata" | "rejeitado" | "all";
+type PendingFile = { file: File; id: string };
+
+const reasonEntries = Object.entries(FRAUD_REASONS) as [FraudReason, string][];
+
+async function fileToUpload(file: File) {
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return {
+    base64: btoa(binary),
+    mime: file.type || "application/octet-stream",
+    filename: file.name || "anexo",
+  };
+}
 
 function ShieldAdminPage() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>("pendente");
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [createOpen, setCreateOpen] = useState(false);
+  const [reason, setReason] = useState<FraudReason>("cartao_terceiro");
+  const [createNotes, setCreateNotes] = useState("");
+  const [adminNotes, setAdminNotes] = useState("");
+  const [phone, setPhone] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [card, setCard] = useState("");
+  const [document, setDocument] = useState("");
+  const [files, setFiles] = useState<PendingFile[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+
   const listFn = useServerFn(listAdminShieldFlags);
   const reviewFn = useServerFn(reviewAdminShieldFlag);
+  const createFn = useServerFn(createAdminShieldFlag);
   const signFn = useServerFn(signedShieldEvidenceUrl);
 
   const { data, isLoading, isError, error } = useQuery({
@@ -62,6 +111,38 @@ function ShieldAdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const createMut = useMutation({
+    mutationFn: async () => {
+      const evidence = await Promise.all(files.map((f) => fileToUpload(f.file)));
+      return createFn({
+        data: {
+          reason,
+          notes: createNotes.trim() || undefined,
+          adminNotes: adminNotes.trim() || undefined,
+          phone: phone.trim() || undefined,
+          cpf: cpf.trim() || undefined,
+          card: card.trim() || undefined,
+          document: document.trim() || undefined,
+          evidence: evidence.length ? evidence : undefined,
+        },
+      });
+    },
+    onSuccess: () => {
+      toast.success("Sinalização Guatá registrada e validada");
+      setCreateOpen(false);
+      setCreateNotes("");
+      setAdminNotes("");
+      setPhone("");
+      setCpf("");
+      setCard("");
+      setDocument("");
+      setFiles([]);
+      setFilter("validado_guata");
+      void qc.invalidateQueries({ queryKey: ["admin-shield-flags"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Não foi possível registrar"),
+  });
+
   const openEvidence = async (path: string) => {
     try {
       const r = await signFn({ data: { path } });
@@ -71,20 +152,40 @@ function ShieldAdminPage() {
     }
   };
 
+  const addFiles = (list: FileList | null) => {
+    if (!list?.length) return;
+    const next = [...files];
+    for (const file of Array.from(list)) {
+      if (file.size > 25 * 1024 * 1024) {
+        toast.error(`${file.name} passa de 25 MB`);
+        continue;
+      }
+      next.push({ file, id: crypto.randomUUID() });
+    }
+    setFiles(next);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
   const flags = data?.flags ?? [];
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
-      <header className="space-y-2">
-        <h1 className="font-display text-3xl font-semibold text-primary flex items-center gap-2">
-          <ShieldAlert className="h-8 w-8" /> Guatá Shield
-        </h1>
-        <p className="text-muted-foreground max-w-2xl">
-          Fila de sinalizações do ecossistema. Você vê o{" "}
-          <strong className="font-medium text-foreground">pacote da sinalização</strong> (motivo,
-          hashes e anexos enviados de propósito) — não a caixa de entrada nem o WhatsApp das
-          agências.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2">
+          <h1 className="font-display text-3xl font-semibold text-primary flex items-center gap-2">
+            <ShieldAlert className="h-8 w-8" /> Guatá Shield
+          </h1>
+          <p className="text-muted-foreground max-w-2xl">
+            Fila de sinalizações do ecossistema. Você vê o{" "}
+            <strong className="font-medium text-foreground">pacote da sinalização</strong> (motivo,
+            hashes e anexos enviados de propósito) — não a caixa de entrada nem o WhatsApp das
+            agências.
+          </p>
+        </div>
+        <Button type="button" onClick={() => setCreateOpen(true)}>
+          <Plus className="h-4 w-4 mr-1" />
+          Nova sinalização Guatá
+        </Button>
       </header>
 
       <div className="flex flex-wrap gap-2">
@@ -209,6 +310,130 @@ function ShieldAdminPage() {
           ))}
         </div>
       )}
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Nova sinalização Guatá</DialogTitle>
+            <DialogDescription>
+              Registra um golpe na lista colaborativa já validado. Não abre conversas de agências —
+              só hashes e anexos que você enviar aqui.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label>Motivo</Label>
+              <Select value={reason} onValueChange={(v) => setReason(v as FraudReason)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {reasonEntries.map(([k, label]) => (
+                    <SelectItem key={k} value={k}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label>Telefone (opcional)</Label>
+              <Input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Com DDD — vira hash"
+              />
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label>CPF (opcional)</Label>
+                <Input value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="Só dígitos" />
+              </div>
+              <div className="space-y-1">
+                <Label>Cartão (opcional)</Label>
+                <Input
+                  value={card}
+                  onChange={(e) => setCard(e.target.value)}
+                  placeholder="Guarda só BIN + finais"
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label>Documento (opcional)</Label>
+              <Input
+                value={document}
+                onChange={(e) => setDocument(e.target.value)}
+                placeholder="RG, passaporte…"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Descrição / contexto</Label>
+              <Textarea
+                rows={3}
+                value={createNotes}
+                onChange={(e) => setCreateNotes(e.target.value)}
+                placeholder="O que aconteceu…"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Nota interna admin (opcional)</Label>
+              <Textarea
+                rows={2}
+                value={adminNotes}
+                onChange={(e) => setAdminNotes(e.target.value)}
+                placeholder="Só para a equipe Guatá"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Evidências (áudio, imagem, PDF, docs)</Label>
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                className="hidden"
+                accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,application/pdf"
+                onChange={(e) => addFiles(e.target.files)}
+              />
+              <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
+                <Paperclip className="h-4 w-4 mr-1" />
+                Anexar arquivos
+              </Button>
+              {files.length > 0 && (
+                <ul className="space-y-1 text-xs">
+                  {files.map((f) => (
+                    <li
+                      key={f.id}
+                      className="flex items-center justify-between gap-2 rounded border px-2 py-1"
+                    >
+                      <span className="truncate">
+                        {f.file.name} ({Math.round(f.file.size / 1024)} KB)
+                      </span>
+                      <button
+                        type="button"
+                        className="shrink-0 text-muted-foreground hover:text-foreground"
+                        onClick={() => setFiles((prev) => prev.filter((x) => x.id !== f.id))}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-[11px] text-muted-foreground">
+                Até 25 MB por arquivo. Informe telefone/CPF/cartão/doc ou pelo menos um anexo.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="button" disabled={createMut.isPending} onClick={() => createMut.mutate()}>
+              Registrar e validar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

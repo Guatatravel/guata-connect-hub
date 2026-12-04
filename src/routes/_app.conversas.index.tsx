@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Ban, BellRing, CheckSquare, Phone, Search, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api/client";
@@ -11,11 +10,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { formatPhone, timeAgo } from "@/lib/format";
 import type { Conversation } from "@/types/guata";
 import { useOrgLineUi } from "@/hooks/use-org-line-ui";
-import { fetchMetaAjudaStatus } from "@/lib/bot-pause.functions";
 
 type TabId = "ativas" | "leads" | "nao_contatar";
 
@@ -56,12 +53,6 @@ function ConversasPage() {
     queryKey: ["conversations"],
     queryFn: () => api.listConversations(),
     refetchInterval: 8000,
-  });
-  const metaStatusFn = useServerFn(fetchMetaAjudaStatus);
-  const { data: metaStatus } = useQuery({
-    queryKey: ["meta-ajuda-status"],
-    queryFn: () => metaStatusFn(),
-    refetchInterval: 60_000,
   });
   const markAllSeen = useMutation({
     mutationFn: () => api.markAllConversationsSeen(),
@@ -186,32 +177,8 @@ function ConversasPage() {
     ["nao_contatar", "Não contatar"],
   ];
 
-  const serviceCount = metaStatus?.serviceCount ?? 0;
-  const botPaused = Boolean(metaStatus?.botPaused);
-
   return (
     <div className="space-y-4 w-full max-w-3xl mx-auto">
-      <section className="py-3 space-y-2 border-b text-xs text-muted-foreground">
-        <div className="flex flex-wrap items-center gap-2">
-          <span>BOT:</span>
-          <Badge variant="secondary">{botPaused ? "Pausado · só humano" : "Ativo"}</Badge>
-          <Link
-            to="/configuracoes"
-            search={{ tab: "agencia", canal: "whatsapp" }}
-            className="underline text-foreground"
-          >
-            Pausar / reativar em Configurações
-          </Link>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span>Envios estimados este mês:</span>
-          <Badge variant="outline">{serviceCount}</Badge>
-          <Link to="/meta-ajuda" className="underline text-foreground">
-            Meta / Ajuda
-          </Link>
-        </div>
-      </section>
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl font-semibold text-primary">Conversas</h1>
         <div className="flex items-center gap-2">
@@ -253,7 +220,9 @@ function ConversasPage() {
               }}
               className={
                 "px-3 py-1 text-sm rounded-full transition " +
-                (tab === id ? "bg-card text-primary font-medium shadow-sm" : "text-muted-foreground hover:text-foreground")
+                (tab === id
+                  ? "bg-primary text-primary-foreground font-medium shadow-sm"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground")
               }
             >
               {label}

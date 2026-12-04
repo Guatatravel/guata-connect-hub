@@ -209,6 +209,58 @@ export async function createFraudFlag(input: {
     .eq("id", input.sessionId);
 }
 
+/**
+ * Admin Guatá registra golpe na lista sem abrir conversa de agência.
+ * Vai sob a org Guatá, já validado, só com hashes + anexos explícitos.
+ */
+export async function createAdminFraudFlag(input: {
+  userId: string;
+  reason: FraudReason;
+  notes?: string | undefined;
+  phone?: string | undefined;
+  cpf?: string | undefined;
+  card?: string | undefined;
+  document?: string | undefined;
+  evidenceUploads?: ShieldEvidenceUpload[] | undefined;
+  adminNotes?: string | undefined;
+}) {
+  const hasIdentifier = Boolean(
+    input.phone?.trim() ||
+      input.cpf?.trim() ||
+      input.card?.trim() ||
+      input.document?.trim() ||
+      (input.evidenceUploads && input.evidenceUploads.length > 0),
+  );
+  if (!hasIdentifier) {
+    throw new Error("Informe telefone, CPF, cartão, documento ou pelo menos um anexo.");
+  }
+
+  const { getGuataOrganizationId } = await import("@/lib/organizations.server");
+  const organizationId = await getGuataOrganizationId();
+  const evidence = await storeShieldEvidence(organizationId, input.evidenceUploads ?? []);
+  const now = new Date().toISOString();
+
+  const row = {
+    organization_id: organizationId,
+    session_id: null,
+    created_by: input.userId,
+    reason: input.reason,
+    notes: input.notes?.slice(0, 2000) ?? null,
+    phone_hash: await hashIdentifier("phone", input.phone),
+    cpf_hash: await hashIdentifier("cpf", input.cpf),
+    card_hash: await hashIdentifier("card", input.card),
+    card_masked: input.card ? maskCard(input.card) : null,
+    document_hash: await hashIdentifier("doc", input.document),
+    evidence: evidence as never,
+    status: "validado_guata",
+    validated_by: input.userId,
+    validated_at: now,
+    admin_notes: input.adminNotes?.slice(0, 2000) ?? null,
+  };
+  const { error } = await supabaseAdmin.from("fraud_flags").insert(row);
+  if (error) throw new Error("Não foi possível salvar a sinalização Guatá.");
+}
+
 export async function listSessionFlags(organizationId: string, sessionId: string) {
   const { data } = await supabaseAdmin
     .from("fraud_flags")

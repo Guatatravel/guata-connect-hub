@@ -50,14 +50,14 @@ function LandingPage() {
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 80% 60% at 70% 20%, oklch(0.72 0.11 82 / 0.35), transparent 55%), radial-gradient(ellipse 70% 50% at 10% 80%, oklch(0.45 0.09 155 / 0.45), transparent 50%), linear-gradient(160deg, oklch(0.955 0.018 95), oklch(0.9 0.03 140))",
+              "radial-gradient(ellipse 80% 60% at 70% 20%, oklch(0.72 0.18 50 / 0.2), transparent 55%), radial-gradient(ellipse 70% 50% at 10% 80%, oklch(0.55 0.2 255 / 0.22), transparent 50%), linear-gradient(160deg, oklch(0.99 0 0), oklch(0.96 0.02 255))",
           }}
         />
         <div
           className="absolute inset-0 opacity-[0.35]"
           style={{
             backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%231F4D2C' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")",
+              "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232563EB' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")",
           }}
         />
         <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-5xl flex-col justify-end px-6 pb-16 pt-28 md:justify-center md:px-10 md:pb-24">

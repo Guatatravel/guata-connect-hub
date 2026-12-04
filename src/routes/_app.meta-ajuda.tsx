@@ -93,32 +93,128 @@ const HELP = [
   ] },
 ];
 
+const CATEGORY_BADGE: Record<string, string> = {
+  Custos: "border-transparent bg-accent/15 text-[oklch(0.45_0.14_50)]",
+  Meta: "border-transparent bg-primary/12 text-primary",
+  Coexistência: "border-transparent bg-[oklch(0.94_0.04_255)] text-[oklch(0.42_0.14_255)]",
+  Atendimento: "border-transparent bg-[oklch(0.94_0.05_160)] text-[oklch(0.4_0.1_160)]",
+  Painel: "border-transparent bg-secondary text-secondary-foreground",
+  Instagram: "border-transparent bg-[oklch(0.94_0.05_330)] text-[oklch(0.45_0.14_330)]",
+  "Guatá Shield": "border-transparent bg-destructive/10 text-destructive",
+};
+
+function categoryBadgeClass(category: string) {
+  return CATEGORY_BADGE[category] ?? "border-transparent bg-muted text-muted-foreground";
+}
+
 function MetaAjudaPage() {
   const statusFn = useServerFn(fetchMetaAjudaStatus);
   const { data, isLoading, isError } = useQuery({ queryKey: ["meta-ajuda-status"], queryFn: () => statusFn(), refetchInterval: 60_000 });
   const nextDate = data?.nextPanelPeriodAt;
   const days = nextDate ? Math.max(0, Math.ceil((new Date(nextDate).getTime() - Date.now()) / 86400000)) : null;
+  const botPaused = Boolean(data?.botPaused);
+  const statusLabel = isError
+    ? "Status indisponível"
+    : isLoading
+      ? "Carregando…"
+      : botPaused
+        ? "Pausado · só humano"
+        : "Bot ativo";
+  const statusClass = isError
+    ? "border-transparent bg-muted text-muted-foreground"
+    : isLoading
+      ? "border-transparent bg-secondary text-secondary-foreground"
+      : botPaused
+        ? "border-transparent bg-accent text-accent-foreground"
+        : "border-transparent bg-primary text-primary-foreground";
+
   return (
     <div className="mx-auto w-full max-w-4xl space-y-7">
       <header className="space-y-2">
-        <h1 className="text-3xl font-semibold">Meta / Ajuda</h1>
+        <h1 className="text-3xl font-semibold text-primary">Meta / Ajuda</h1>
         <p className="text-muted-foreground">Cobrança, coexistência e atendimento da agência.</p>
       </header>
-      <section className="grid gap-5 border-y py-5 sm:grid-cols-3">
-        <div className="space-y-2"><p className="text-sm text-muted-foreground">Envios do painel neste mês</p>{isLoading ? <Skeleton className="h-8 w-20" /> : <p className="text-2xl font-semibold">{isError ? "Indisponível" : data?.serviceCount ?? 0}</p>}<p className="text-xs text-muted-foreground">Estimativa, não saldo ou fatura da Meta.</p></div>
-        <div className="space-y-2"><p className="text-sm text-muted-foreground">Próximo ciclo do contador</p><p className="font-semibold">{nextDate ? new Date(nextDate).toLocaleDateString("pt-BR", { timeZone: "America/Cuiaba" }) : "—"}</p><p className="text-xs text-muted-foreground">00h em MS{days !== null ? ` · faltam ${days} dias` : ""}. Na Meta, vale o fuso da conta.</p></div>
-        <div className="space-y-2"><p className="text-sm text-muted-foreground">Atendimento automático</p><Badge variant="secondary">{isError ? "Status indisponível" : isLoading ? "Carregando…" : data?.botPaused ? "Pausado · só humano" : "Bot ativo"}</Badge><p className="text-xs text-muted-foreground">Pausa global só termina quando você reativar.</p><Link to="/conversas" className="text-sm underline">Abrir Conversas</Link></div>
+      <section className="grid gap-4 sm:grid-cols-3">
+        <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-4">
+          <p className="text-sm text-muted-foreground">Envios do painel neste mês</p>
+          {isLoading ? (
+            <Skeleton className="h-8 w-20" />
+          ) : (
+            <p className="text-2xl font-semibold text-primary">
+              {isError ? "Indisponível" : (data?.serviceCount ?? 0)}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">Estimativa, não saldo ou fatura da Meta.</p>
+        </div>
+        <div className="space-y-2 rounded-xl border border-border bg-card p-4 shadow-sm">
+          <p className="text-sm text-muted-foreground">Próximo ciclo do contador</p>
+          <p className="font-semibold">
+            {nextDate
+              ? new Date(nextDate).toLocaleDateString("pt-BR", { timeZone: "America/Cuiaba" })
+              : "—"}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            00h em MS{days !== null ? ` · faltam ${days} dias` : ""}. Na Meta, vale o fuso da conta.
+          </p>
+        </div>
+        <div className="space-y-2 rounded-xl border border-accent/25 bg-accent/5 p-4">
+          <p className="text-sm text-muted-foreground">Atendimento automático</p>
+          <Badge className={statusClass}>{statusLabel}</Badge>
+          <p className="text-xs text-muted-foreground">Pausa global só termina quando você reativar.</p>
+          <Link to="/conversas" className="text-sm font-medium text-primary underline">
+            Abrir Conversas
+          </Link>
+        </div>
       </section>
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold"><HelpCircle className="size-5" /> Dúvidas do dia a dia</h2>
-        <Accordion type="multiple">
-          {HELP.map(item => <AccordionItem key={item.id} value={item.id}><AccordionTrigger className="gap-3 text-left hover:no-underline"><span className="flex flex-wrap items-center gap-2">{item.title}<Badge variant="outline" className="font-normal">{item.category}</Badge></span></AccordionTrigger><AccordionContent className="space-y-3 text-muted-foreground leading-relaxed">{item.paragraphs.map((text, i) => <p key={i}>{text}</p>)}</AccordionContent></AccordionItem>)}
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+          <HelpCircle className="size-5 text-primary" /> Dúvidas do dia a dia
+        </h2>
+        <Accordion type="multiple" className="rounded-xl border bg-card px-4 shadow-sm">
+          {HELP.map((item) => (
+            <AccordionItem key={item.id} value={item.id}>
+              <AccordionTrigger className="gap-3 text-left hover:no-underline">
+                <span className="flex flex-wrap items-center gap-2">
+                  {item.title}
+                  <Badge className={`font-normal ${categoryBadgeClass(item.category)}`}>
+                    {item.category}
+                  </Badge>
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="space-y-3 text-muted-foreground leading-relaxed">
+                {item.paragraphs.map((text, i) => (
+                  <p key={i}>{text}</p>
+                ))}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
         </Accordion>
       </section>
       <footer className="flex flex-wrap gap-4 border-t pt-4 text-sm">
-        <a href={META_PRICING} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Regras oficiais de cobrança <ExternalLink className="size-3.5" /></a>
-        <a href={META_COEXIST} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Coexistência oficial <ExternalLink className="size-3.5" /></a>
-        <a href="https://business.facebook.com/latest/billing_hub/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Faturamento na Meta <ExternalLink className="size-3.5" /></a>
+        <a
+          href={META_PRICING}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-primary underline"
+        >
+          Regras oficiais de cobrança <ExternalLink className="size-3.5" />
+        </a>
+        <a
+          href={META_COEXIST}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-primary underline"
+        >
+          Coexistência oficial <ExternalLink className="size-3.5" />
+        </a>
+        <a
+          href="https://business.facebook.com/latest/billing_hub/"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-primary underline"
+        >
+          Faturamento na Meta <ExternalLink className="size-3.5" />
+        </a>
       </footer>
     </div>
   );

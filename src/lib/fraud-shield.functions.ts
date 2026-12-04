@@ -150,6 +150,40 @@ export const reviewAdminShieldFlag = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Admin Guatá cria sinalização validada sem acessar WhatsApp de agência. */
+export const createAdminShieldFlag = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i) =>
+    z
+      .object({
+        reason: z.enum(reasonKeys),
+        notes: z.string().trim().max(2000).optional(),
+        phone: z.string().trim().max(25).optional(),
+        cpf: z.string().trim().max(20).optional(),
+        card: z.string().trim().max(25).optional(),
+        document: z.string().trim().max(30).optional(),
+        adminNotes: z.string().trim().max(2000).optional(),
+        evidence: z.array(evidenceUploadSchema).max(40).optional(),
+      })
+      .parse(i),
+  )
+  .handler(async ({ data, context }) => {
+    await requirePlatformAdmin(context.userId);
+    const { createAdminFraudFlag } = await import("@/lib/fraud-shield.server");
+    await createAdminFraudFlag({
+      userId: context.userId,
+      reason: data.reason,
+      notes: data.notes || undefined,
+      phone: data.phone || undefined,
+      cpf: data.cpf || undefined,
+      card: data.card || undefined,
+      document: data.document || undefined,
+      adminNotes: data.adminNotes || undefined,
+      evidenceUploads: data.evidence,
+    });
+    return { ok: true };
+  });
+
 export const signedShieldEvidenceUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i) => z.object({ path: z.string().min(3).max(500) }).parse(i))
