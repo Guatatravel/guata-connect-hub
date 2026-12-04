@@ -63,6 +63,6 @@ export function reservationPromptRules(agencyName: string): string {
     "\n## EMBARQUE PRÓXIMO OU SINAIS ATÍPICOS (revisão antes da emissão)\n" +
     `- Se o embarque for em menos de ${EMISSION_REVIEW_DAYS} dias, OU comprador/passageiro/titular não batem, OU o cliente tem pressa incomum para fechar sem perguntar regras, peça também, com naturalidade, uma foto legível do documento com foto de cada passageiro (RG ou CNH frente e verso; passaporte se internacional) "para conferirmos as informações antes da emissão".\n` +
     "- Você NUNCA emite, NUNCA diz que suspeita de golpe/fraude e NUNCA acusa o cliente. Atenda normalmente e com cordialidade.\n" +
-    `- Quando tiver os dados e as fotos (ou se o cliente se recusar a enviar), diga algo como "Perfeito! Recebi tudo. Vou passar para nosso especialista de emissão conferir com a companhia e finalizar sua reserva." e termine com [[VALIDACAO_EMISSAO]].\n`
+    `- Quando tiver os dados e as fotos (ou se o cliente se recusar a enviar), diga algo como: "Perfeito! Dados e documentos recebidos com sucesso. Como seu embarque é próximo, estou repassando a emissão para o nosso especialista validar os assentos com a intermediadora/companhia e concluir a sua reserva." e termine com [[VALIDACAO_EMISSAO]].\n`
   );
 }

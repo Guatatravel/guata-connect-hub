@@ -30,6 +30,8 @@ import { OrgTtsSettings } from "@/components/guata/org-tts-settings";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WhatsAppChannelSettings } from "@/components/settings/whatsapp-channel-settings";
 import { InstagramChannelSettings } from "@/components/settings/instagram-channel-settings";
+import { ShieldSettingsCard } from "@/components/settings/shield-settings-card";
+import { BotPauseSettingsCard } from "@/components/settings/bot-pause-settings-card";
 import { AccountDangerZone } from "@/components/guata/account-danger-zone";
 
 // URL pública estável (não muda ao renomear o projeto).
@@ -174,6 +176,7 @@ function ConfigPage() {
         </CardContent>
       </Card>
 
+          <BotPauseSettingsCard />
           <BrandingCard />
           <NotificationSettingsCard />
           <QuickRepliesSettings />
@@ -234,6 +237,7 @@ function ConfigPage() {
         </TabsContent>
         <TabsContent value="avancado" className="space-y-6 mt-6">
           <p className="text-sm text-muted-foreground">Conexões técnicas e testes. Não é necessário alterar esta área para atender os clientes.</p>
+          <ShieldSettingsCard />
       <Card className="rounded-lg">
         <CardHeader>
           <CardTitle className="font-display flex items-center justify-between gap-2 flex-wrap">

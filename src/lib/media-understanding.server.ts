@@ -147,6 +147,69 @@ async function describeViaLovable(
   });
 }
 
+const DOC_ID_PROMPT =
+  'Extraia números de identidade visíveis nesta imagem de documento brasileiro ou passaporte. Responda SOMENTE JSON válido, sem markdown: {"cpfs":["apenas dígitos se CPF válido"],"docs":["número de RG ou passaporte como aparece"],"cards":["cartão só se claramente um PAN completo"]}. Se não houver, use listas vazias. Não invente.';
+
+/** OCR só para cruzar Shield na própria agência — não envia a imagem ao admin Guatá. */
+export async function extractIdsFromDocumentMedia(
+  bytes: Uint8Array,
+  mimeType: string,
+  organizationId?: string,
+): Promise<{ cpfs: string[]; docs: string[]; cards: string[] }> {
+  const empty = { cpfs: [] as string[], docs: [] as string[], cards: [] as string[] };
+  const mime = normalizeMime(mimeType);
+  if (!IMAGE_MIMES.has(mime) && !mime.startsWith("image/")) return empty;
+
+  const route = await mediaAiProvider(organizationId);
+  let raw = "";
+  try {
+    if (route?.provider === "gemini") {
+      raw = await geminiGenerateWithParts(
+        route.apiKey,
+        [{ text: DOC_ID_PROMPT }, { inlineData: { mimeType: mime, data: bytesToBase64(bytes) } }],
+        { maxTokens: 300, temperature: 0 },
+      );
+    } else {
+      raw = await chatCompletionParts(
+        [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: DOC_ID_PROMPT },
+              { type: "image_url", image_url: { url: toDataUrl(mime, bytes) } },
+            ],
+          },
+        ],
+        { maxTokens: 300, temperature: 0, apiKey: route?.apiKey ?? process.env.LOVABLE_API_KEY },
+      );
+    }
+  } catch (e) {
+    console.error("[media] ocr-doc:", e);
+    return empty;
+  }
+
+  try {
+    const jsonText = raw.replace(/```json|```/g, "").trim();
+    const start = jsonText.indexOf("{");
+    const end = jsonText.lastIndexOf("}");
+    if (start < 0 || end <= start) return empty;
+    const parsed = JSON.parse(jsonText.slice(start, end + 1)) as {
+      cpfs?: unknown;
+      docs?: unknown;
+      cards?: unknown;
+    };
+    const asStrings = (v: unknown) =>
+      Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim().length > 0) : [];
+    return {
+      cpfs: asStrings(parsed.cpfs).map((s) => s.replace(/\D/g, "")).filter((s) => s.length === 11),
+      docs: asStrings(parsed.docs).map((s) => s.trim()).filter((s) => s.length >= 5),
+      cards: asStrings(parsed.cards).map((s) => s.replace(/\D/g, "")).filter((s) => s.length >= 13),
+    };
+  } catch {
+    return empty;
+  }
+}
+
 export async function describeWhatsAppImage(
   bytes: Uint8Array,
   mimeType: string,

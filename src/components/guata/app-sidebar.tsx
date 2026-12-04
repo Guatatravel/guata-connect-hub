@@ -11,7 +11,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { Instagram,
+import {
   LayoutDashboard,
   MessageSquare,
   Settings,
@@ -19,11 +19,10 @@ import { Instagram,
   Users,
   BookOpen,
   Bot,
-  Link2,
-  Building2,
   ClipboardList,
   Ticket,
   HelpCircle,
+  ShieldAlert,
 } from "lucide-react";
 import { signOut } from "@/lib/auth";
 import { BrandLogo } from "@/components/guata/brand-logo";
@@ -44,6 +43,7 @@ const navItems = [
   { to: "/meta-ajuda", label: "Meta / Ajuda", icon: HelpCircle },
   { to: "/equipe", label: "Equipe", icon: Users, orgTeamOnly: true },
   { to: "/solicitacoes", label: "Solicitações", icon: ClipboardList, adminOnly: true },
+  { to: "/shield", label: "Guatá Shield", icon: ShieldAlert, adminOnly: true },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
 

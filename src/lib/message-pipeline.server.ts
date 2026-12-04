@@ -44,6 +44,7 @@ import {
 } from "@/lib/tts.server";
 import { signedChatMediaUrl, storeChatMedia } from "@/lib/chat-media.server";
 import { formatForWhatsApp, splitWhatsAppMessages } from "@/lib/whatsapp-messages.server";
+import { parseAiControlTags } from "@/lib/ai-control-tags.shared";
 import {
   classifyTemplateUserReply,
   findRecentTemplateForSession,
@@ -763,7 +764,11 @@ async function handleOwnerCommand(msg: IncomingMessage): Promise<boolean> {
   return true;
 }
 
-async function notifyOwner(msg: IncomingMessage, sessionId: string) {
+async function notifyOwner(
+  msg: IncomingMessage,
+  sessionId: string,
+  kind: "consultor" | "emissao" | "shield" = "consultor",
+) {
   const owner = ownerAlertPhone();
   const { data } = await supabaseAdmin
     .from("sessions").select("dossie, intake_data").eq("id", sessionId).maybeSingle();
@@ -773,13 +778,24 @@ async function notifyOwner(msg: IncomingMessage, sessionId: string) {
     .trim()
     .slice(0, 160);
   const phone = msg.phone.replace(/\D/g, "");
-  const titleBit = resumo.split(/[.|]/)[0]?.trim().slice(0, 40) || "consultor";
+  const titleBit =
+    kind === "emissao"
+      ? "validação pré-emissão"
+      : kind === "shield"
+        ? "contato sinalizado"
+        : resumo.split(/[.|]/)[0]?.trim().slice(0, 40) || "consultor";
+  const statusLine =
+    kind === "emissao"
+      ? "Status: Validação Pré-Emissão — embarque próximo"
+      : kind === "shield"
+        ? "Status: alerta Guatá Shield (histórico de risco)"
+        : "Status: quer consultor";
   const text =
-    `🔔 *Cliente aguardando — ${titleBit}*\n` +
+    `${kind === "shield" ? "⚠️" : "🔔"} *Cliente aguardando — ${titleBit}*\n` +
     `Nome: ${msg.contactName ?? "Sem nome"}\n` +
     `WhatsApp: +${phone}\n` +
-    (resumo ? `Resumo: ${resumo}\n` : "") +
-    `Status: quer consultor\n\n` +
+    (resumo && kind !== "shield" ? `Resumo: ${resumo}\n` : "") +
+    `${statusLine}\n\n` +
     `Painel: https://guata-connect-hub.lovable.app/conversas/${sessionId}\n` +
     `WhatsApp direto: https://wa.me/${phone}\n\n` +
     `Responda: 1 CONTINUAR (Guatá) | 2 ASSUMI (você atende)\n` +
@@ -910,6 +926,97 @@ export async function processMessage(
   const offered = session.intake_state === "oferta_humano";
   const recentTemplate =
     session.mode !== "humano" ? await findRecentTemplateForSession(session.id) : null;
+
+  // Guatá Shield: match na lista → handoff silencioso (sem resposta do bot).
+  // OCR de imagem fica na própria agência (não sobe automaticamente para o admin Guatá).
+  if (session.mode !== "humano") {
+    try {
+      const { checkInboundForFraud } = await import("@/lib/fraud-shield.server");
+      let ocrExtra: { cpfs?: string[]; cards?: string[]; docs?: string[] } | undefined;
+      const isDocMedia =
+        Boolean(msg.mediaPath) &&
+        (msg.inboundKind === "image" ||
+          msg.mediaKind === "image" ||
+          msg.mediaKind === "document");
+      if (isDocMedia && msg.mediaPath) {
+        const { downloadChatMedia } = await import("@/lib/chat-media.server");
+        const { extractIdsFromDocumentMedia } = await import("@/lib/media-understanding.server");
+        const file = await downloadChatMedia(msg.mediaPath);
+        if (file) {
+          const extracted = await extractIdsFromDocumentMedia(
+            file.bytes,
+            msg.mediaMime || file.contentType,
+            msg.organizationId,
+          );
+          if (extracted.cpfs.length || extracted.docs.length || extracted.cards.length) {
+            ocrExtra = extracted;
+          }
+        }
+      }
+      const match = await checkInboundForFraud(
+        msg.organizationId,
+        msg.phone,
+        msg.text,
+        ocrExtra,
+      );
+      if (match && match.count > 0) {
+        const shieldIntake: Record<string, unknown> = {
+          ...(session.intake_data ?? {}),
+          fraud_match_at: new Date().toISOString(),
+          fraud_match: {
+            count: match.count,
+            agencies: match.agencies,
+            reasons: match.reasons,
+            lastAt: match.lastAt,
+            ownAgency: match.ownAgency,
+            guataValidated: match.guataValidated,
+          },
+          ...(ocrExtra
+            ? {
+                shield_ocr_at: new Date().toISOString(),
+                shield_ocr: {
+                  cpfs: ocrExtra.cpfs?.length ?? 0,
+                  docs: ocrExtra.docs?.length ?? 0,
+                  cards: ocrExtra.cards?.length ?? 0,
+                },
+              }
+            : {}),
+          lead_stage: "quente",
+          lead_updated_at: new Date().toISOString(),
+        };
+        await supabaseAdmin
+          .from("sessions")
+          .update({ mode: "humano", intake_state: null, intake_data: shieldIntake as never })
+          .eq("id", session.id);
+        session.intake_data = shieldIntake;
+        session.mode = "humano";
+        await notifyOwner(msg, session.id, "shield").catch((e) =>
+          console.error("[alerta] shield:", e),
+        );
+        ownerAlertSent = true;
+        void ensureTravelIntakeForSession(session.id).catch((e) =>
+          console.error("[lead-intake] shield:", e),
+        );
+      } else if (ocrExtra) {
+        const ocrIntake = {
+          ...(session.intake_data ?? {}),
+          shield_ocr_at: new Date().toISOString(),
+          shield_ocr: {
+            cpfs: ocrExtra.cpfs?.length ?? 0,
+            docs: ocrExtra.docs?.length ?? 0,
+            cards: ocrExtra.cards?.length ?? 0,
+          },
+        };
+        await supabaseAdmin
+          .from("sessions")
+          .update({ intake_data: ocrIntake as never })
+          .eq("id", session.id);
+        session.intake_data = ocrIntake;
+      }
+    } catch (e) {
+      console.error("[shield] inbound:", e);
+    }
+  }
 
   // Destrava sessões antigas e desarquiva quando o cliente volta a falar
   await supabaseAdmin
@@ -1127,9 +1234,29 @@ export async function processMessage(
           turn.patchIntake,
           briefingExtra,
         );
-        const offerTag = raw.includes("[[OFERTA_HUMANO]]");
+        const tags = parseAiControlTags(raw);
         const intakePatch: Record<string, unknown> = { ...turn.patchIntake };
-        if (offerTag) {
+        if (tags.emissionValidation) {
+          intakePatch["emission_validation_at"] = new Date().toISOString();
+          intakePatch["lead_stage"] = "quente";
+          intakePatch["lead_updated_at"] = new Date().toISOString();
+          await supabaseAdmin
+            .from("sessions")
+            .update({
+              mode: "humano",
+              intake_state: null,
+              intake_data: intakePatch as never,
+            })
+            .eq("id", session.id);
+          session.intake_data = intakePatch;
+          void ensureTravelIntakeForSession(session.id).catch((e) =>
+            console.error("[lead-intake] emissao:", e),
+          );
+          await notifyOwner(msg, session.id, "emissao").catch((e) =>
+            console.error("[alerta] emissao:", e),
+          );
+          ownerAlertSent = true;
+        } else if (tags.offerHuman) {
           await supabaseAdmin
             .from("sessions")
             .update({
@@ -1139,17 +1266,9 @@ export async function processMessage(
             .eq("id", session.id);
           session.intake_state = "oferta_humano";
         }
-        const mediaTag = raw.match(/\[\[ENVIAR_MIDIA:([0-9a-f-]{36})\]\]/i);
-        const pdfTag = raw.match(/\[\[ENVIAR_PDF:([0-9a-f-]{36})\]\]/i);
-        const body = raw
-          .replace(/\[\[OFERTA_HUMANO\]\]/g, "")
-          .replace(/\[\[ENVIAR_MIDIA:[0-9a-f-]{36}\]\]/gi, "")
-          .replace(/\[\[ENVIAR_PDF:[0-9a-f-]{36}\]\]/gi, "")
-          .trim();
-        if (body) replies.push(...splitWhatsAppMessages(body));
-        const taggedDocId = pdfTag?.[1] ?? mediaTag?.[1];
-        if (taggedDocId) {
-          (session.intake_data as Record<string, unknown>)["_pending_media_doc"] = taggedDocId;
+        if (tags.body) replies.push(...splitWhatsAppMessages(tags.body));
+        if (tags.mediaDocId) {
+          (session.intake_data as Record<string, unknown>)["_pending_media_doc"] = tags.mediaDocId;
         }
       } catch (err) {
         console.error("[brain] briefing-oferta:", err);
@@ -1237,12 +1356,32 @@ export async function processMessage(
         session.intake_data,
         (templatePromptExtra ?? "") + offerBriefingExtra,
       );
-      const offer = raw.includes("[[OFERTA_HUMANO]]");
+      const tags = parseAiControlTags(raw);
       const hookUsed =
         mayTravelHookInReply(raw) && leadStage !== "informacional";
       const intakePatch: Record<string, unknown> = { ...(session.intake_data ?? {}) };
       if (hookUsed) intakePatch["travel_hook_sent"] = true;
-      if (offer) {
+      if (tags.emissionValidation) {
+        intakePatch["emission_validation_at"] = new Date().toISOString();
+        intakePatch["lead_stage"] = "quente";
+        intakePatch["lead_updated_at"] = new Date().toISOString();
+        await supabaseAdmin
+          .from("sessions")
+          .update({
+            mode: "humano",
+            intake_state: null,
+            intake_data: intakePatch as never,
+          })
+          .eq("id", session.id);
+        session.intake_data = intakePatch;
+        void ensureTravelIntakeForSession(session.id).catch((e) =>
+          console.error("[lead-intake] emissao:", e),
+        );
+        await notifyOwner(msg, session.id, "emissao").catch((e) =>
+          console.error("[alerta] emissao:", e),
+        );
+        ownerAlertSent = true;
+      } else if (tags.offerHuman) {
         await supabaseAdmin
           .from("sessions")
           .update({
@@ -1256,23 +1395,15 @@ export async function processMessage(
           .update({ intake_data: intakePatch as never })
           .eq("id", session.id);
       }
-      if (leadStage === "quente") {
+      if (leadStage === "quente" || tags.emissionValidation) {
         void ensureTravelIntakeForSession(session.id).catch((e) =>
           console.error("[lead-intake] quente:", e),
         );
       }
 
-      const mediaTag = raw.match(/\[\[ENVIAR_MIDIA:([0-9a-f-]{36})\]\]/i);
-      const pdfTag = raw.match(/\[\[ENVIAR_PDF:([0-9a-f-]{36})\]\]/i);
-      const body = raw
-        .replace(/\[\[OFERTA_HUMANO\]\]/g, "")
-        .replace(/\[\[ENVIAR_MIDIA:[0-9a-f-]{36}\]\]/gi, "")
-        .replace(/\[\[ENVIAR_PDF:[0-9a-f-]{36}\]\]/gi, "")
-        .trim();
-      replies.push(...splitWhatsAppMessages(body));
-      const taggedDocId = pdfTag?.[1] ?? mediaTag?.[1];
-      if (taggedDocId) {
-        (session.intake_data as Record<string, unknown>)["_pending_media_doc"] = taggedDocId;
+      replies.push(...splitWhatsAppMessages(tags.body));
+      if (tags.mediaDocId) {
+        (session.intake_data as Record<string, unknown>)["_pending_media_doc"] = tags.mediaDocId;
       }
     } catch (err) {
       // Não envia desculpa genérica ao cliente — retry/fallback já tentaram; só log.

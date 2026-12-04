@@ -31,6 +31,7 @@ import { ArrowLeft, FileAudio, Mic, Paperclip, Send, Square, X } from "lucide-re
 import { HandoffControls } from "@/components/guata/handoff-controls";
 import { ConsultantAiDock } from "@/components/guata/consultant-ai-dock";
 import { CrmPanel } from "@/components/guata/crm-panel";
+import { FraudShieldCard } from "@/components/guata/fraud-shield-card";
 import type { ChatMessage } from "@/types/guata";
 import { formatPhone } from "@/lib/format";
 
@@ -308,6 +309,8 @@ function ConversaDetail() {
       <ConversationProfileCard conv={conv} />
 
       <CrmPanel conv={conv} />
+
+      <FraudShieldCard sessionId={conv.id} />
 
       <ConsultantAiDock
         sessionId={conv.id}

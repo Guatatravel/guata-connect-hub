@@ -69,6 +69,28 @@ const HELP = [
     "Os comentários elegíveis recebem uma resposta pública e um Direct com o WhatsApp. Planejamento, cotação e reserva continuam no WhatsApp. A conexão exige permissões e webhooks autorizados pela Meta; salvar o formulário não substitui essa autorização.",
     "Para testar, peça a outra conta que comente uma palavra-chave em um post. Confira a resposta, o Direct e o registro de Últimos comentários. Uma credencial salva, sozinha, não confirma que o teste funcionou.",
   ] },
+  { id: "shield", category: "Guatá Shield", title: "O que é o Guatá Shield?", paragraphs: [
+    "É a lista colaborativa contra fraude e chargeback. Agências optam por ativar em Configurações → Avançado. Telefone, CPF, cartão e documento ficam só como impressão digital (hash). Outras agências veem motivo e data do alerta — nunca quem sinalizou.",
+    "O bot nunca acusa golpe no WhatsApp do viajante. Em match, ele para e passa para humano com alerta vermelho no painel.",
+  ] },
+  { id: "shield-privacidade", category: "Guatá Shield", title: "O Guatá Channel lê nossas conversas?", paragraphs: [
+    "Não. A administração Guatá não acessa o histórico do WhatsApp nem a caixa de entrada da agência. Na validação entra só o pacote da sinalização: motivo, hashes e os arquivos que a equipe anexou de propósito.",
+    "O restante do chat permanece só na sua agência.",
+  ] },
+  { id: "shield-ativar", category: "Guatá Shield", title: "Como ativo ou desativo o Shield?", paragraphs: [
+    "Em Configurações → Avançado → Guatá Shield. Sem ativar, a lista colaborativa e o handoff por match não rodam na sua agência. Você ainda pode atender e pedir documentos de emissão normalmente.",
+  ] },
+  { id: "shield-anexos", category: "Guatá Shield", title: "O que sobe na sinalização?", paragraphs: [
+    "Motivo, notas opcionais, CPF/cartão/documento (virando hash) e evidências que você anexar: áudio, imagem, PDF e documentos. Quantidade livre; cada arquivo até 25 MB.",
+    "Só o que você anexar na tela de sinalização vai para a validação Guatá. O restante do WhatsApp não é copiado.",
+  ] },
+  { id: "shield-cpf", category: "Guatá Shield", title: "CPF digitado no WhatsApp é identificado?", paragraphs: [
+    "Sim, se estiver escrito na mensagem (com ou sem pontuação) e o Shield estiver ativo. O sistema valida o CPF, gera o hash e compara com a lista. Cartão digitado também.",
+    "Com o Shield ativo e sem atendente humano na conversa, fotos de documento (RG, CNH, passaporte) podem ser lidas por OCR só na sua agência para cruzar hashes. A imagem não sobe sozinha para a validação Guatá — só se você anexar na sinalização.",
+  ] },
+  { id: "shield-meta", category: "Guatá Shield", title: "Shield tem a ver com a fatura da Meta?", paragraphs: [
+    "Não. Shield, pausa do bot e contador estimado do painel são controles da plataforma. A cobrança de mensagens WhatsApp continua sendo da Meta, conforme as regras oficiais.",
+  ] },
 ];
 
 function MetaAjudaPage() {

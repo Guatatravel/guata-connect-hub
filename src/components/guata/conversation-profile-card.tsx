@@ -49,12 +49,38 @@ export function ConversationProfileCard({ conv }: { conv: Conversation }) {
             <span className="font-display font-semibold text-lg">{display}</span>
             <SessionModeBadge mode={conv.mode} />
             {conv.leadStage && <LeadStageBadge stage={conv.leadStage} />}
+            {conv.emissionValidation && (
+              <span className="text-[10px] font-semibold uppercase tracking-wide rounded-full bg-amber-100 text-amber-950 border border-amber-300 px-2 py-0.5">
+                Validação Pré-Emissão — Embarque próximo
+              </span>
+            )}
+            {(conv.fraudAlert || conv.fraudFlagged) && (
+              <span className="text-[10px] font-semibold uppercase tracking-wide rounded-full bg-destructive/15 text-destructive border border-destructive/40 px-2 py-0.5">
+                Contato sinalizado · risco
+              </span>
+            )}
+            {conv.fraudAlert?.guataValidated && (
+              <span className="text-[10px] font-semibold uppercase tracking-wide rounded-full bg-primary/15 text-primary border border-primary/30 px-2 py-0.5">
+                ✓ Validado Guatá
+              </span>
+            )}
             {conv.doNotContact && (
               <span className="text-[10px] uppercase tracking-wide rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
                 Não contatar
               </span>
             )}
           </div>
+          {conv.emissionValidation && (
+            <p className="text-xs font-medium text-amber-900">
+              Conferir dados digitados e fotos dos documentos no histórico antes de emitir no
+              Passhub.
+            </p>
+          )}
+          {conv.fraudAlert && conv.fraudAlert.reasons.length > 0 && (
+            <p className="text-xs font-medium text-destructive">
+              Histórico: {conv.fraudAlert.reasons.join(" · ")}
+            </p>
+          )}
           {conv.groupOfferNote && (
             <p className="text-xs font-medium text-amber-800 dark:text-amber-200">
               {conv.groupOfferNote}

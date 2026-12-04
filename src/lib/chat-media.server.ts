@@ -64,6 +64,15 @@ export async function signedChatMediaUrl(
   return data.signedUrl;
 }
 
+export async function downloadChatMedia(
+  path: string,
+): Promise<{ bytes: Uint8Array; contentType: string } | null> {
+  const { data, error } = await supabaseAdmin.storage.from(CHAT_MEDIA_BUCKET).download(path);
+  if (error || !data) return null;
+  const buf = new Uint8Array(await data.arrayBuffer());
+  return { bytes: buf, contentType: data.type || "application/octet-stream" };
+}
+
 export function mediaKindFromMime(mime: string): ChatMediaKind {
   const m = mime.toLowerCase();
   if (m.startsWith("image/")) return "image";

@@ -11,13 +11,11 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
 import { formatPhone, timeAgo } from "@/lib/format";
 import type { Conversation } from "@/types/guata";
 import { useOrgLineUi } from "@/hooks/use-org-line-ui";
-import { fetchMetaAjudaStatus, setBotPausedFn } from "@/lib/bot-pause.functions";
+import { fetchMetaAjudaStatus } from "@/lib/bot-pause.functions";
 
 type TabId = "ativas" | "leads" | "nao_contatar";
 
@@ -60,29 +58,10 @@ function ConversasPage() {
     refetchInterval: 8000,
   });
   const metaStatusFn = useServerFn(fetchMetaAjudaStatus);
-  const pauseFn = useServerFn(setBotPausedFn);
   const { data: metaStatus } = useQuery({
     queryKey: ["meta-ajuda-status"],
     queryFn: () => metaStatusFn(),
     refetchInterval: 60_000,
-  });
-  const pauseMut = useMutation({
-    mutationFn: (paused: boolean) => pauseFn({ data: { paused } }),
-    onMutate: async (paused) => {
-      await qc.cancelQueries({ queryKey: ["meta-ajuda-status"] });
-      const previous = qc.getQueryData(["meta-ajuda-status"]);
-      qc.setQueryData(["meta-ajuda-status"], (old: typeof metaStatus) => old ? { ...old, botPaused: paused } : old);
-      return { previous };
-    },
-    onSuccess: (r) => {
-      toast.success(r.botPaused ? "BOT pausado — só humano" : "BOT reativado");
-      qc.invalidateQueries({ queryKey: ["meta-ajuda-status"] });
-      qc.invalidateQueries({ queryKey: ["conversations"] });
-    },
-    onError: (e: Error, _paused, context) => {
-      if (context) qc.setQueryData(["meta-ajuda-status"], context.previous);
-      toast.error(e.message || "Não foi possível alterar a pausa");
-    },
   });
   const markAllSeen = useMutation({
     mutationFn: () => api.markAllConversationsSeen(),
@@ -178,6 +157,16 @@ function ConversasPage() {
             <LineBadge line={c.line} org={orgUi} />
             <SessionModeBadge mode={c.mode} />
             {c.leadStage && <LeadStageBadge stage={c.leadStage} />}
+            {c.emissionValidation && (
+              <span className="text-[10px] font-semibold uppercase tracking-wide rounded-full bg-amber-100 text-amber-950 border border-amber-300 px-1.5 py-0.5">
+                Pré-emissão
+              </span>
+            )}
+            {(c.fraudAlert || c.fraudFlagged) && (
+              <span className="text-[10px] font-semibold uppercase tracking-wide rounded-full bg-destructive/15 text-destructive border border-destructive/40 px-1.5 py-0.5">
+                Risco
+              </span>
+            )}
             {c.doNotContact && (
               <span className="text-[10px] uppercase tracking-wide rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
                 Não contatar
@@ -202,28 +191,23 @@ function ConversasPage() {
 
   return (
     <div className="space-y-4 w-full max-w-3xl mx-auto">
-      <section className="py-3 space-y-3 border-b">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <Label htmlFor="pause-bot-conversas" className="text-sm font-medium">
-              Pausar BOT (só humano)
-            </Label>
-            <p className="text-xs text-muted-foreground">
-              {botPaused ? "Pausado até você reativar. A equipe atende pelo celular ou painel." : "Ativo. Ao pausar, todas as conversas ficam com a equipe."}
-            </p>
-          </div>
-          <Switch
-            id="pause-bot-conversas"
-            checked={botPaused}
-            disabled={pauseMut.isPending}
-            onCheckedChange={(v) => pauseMut.mutate(v)}
-          />
+      <section className="py-3 space-y-2 border-b text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2">
+          <span>BOT:</span>
+          <Badge variant="secondary">{botPaused ? "Pausado · só humano" : "Ativo"}</Badge>
+          <Link
+            to="/configuracoes"
+            search={{ tab: "agencia", canal: "whatsapp" }}
+            className="underline text-foreground"
+          >
+            Pausar / reativar em Configurações
+          </Link>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground border-t pt-3">
-          <span>Mensagens pela plataforma este mês:</span>
-          <Badge variant="outline">{serviceCount} envios estimados</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <span>Envios estimados este mês:</span>
+          <Badge variant="outline">{serviceCount}</Badge>
           <Link to="/meta-ajuda" className="underline text-foreground">
-            Entender Meta × plataforma
+            Meta / Ajuda
           </Link>
         </div>
       </section>

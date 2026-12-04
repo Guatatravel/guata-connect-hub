@@ -384,6 +384,7 @@ export type Database = {
       }
       fraud_flags: {
         Row: {
+          admin_notes: string | null
           card_hash: string | null
           card_masked: string | null
           cpf_hash: string | null
@@ -398,9 +399,13 @@ export type Database = {
           reason: string
           revoked_at: string | null
           session_id: string | null
+          status: string
+          validated_at: string | null
+          validated_by: string | null
         }
         ComputedFields: never
         Insert: {
+          admin_notes?: string | null
           card_hash?: string | null
           card_masked?: string | null
           cpf_hash?: string | null
@@ -415,8 +420,12 @@ export type Database = {
           reason: string
           revoked_at?: string | null
           session_id?: string | null
+          status?: string
+          validated_at?: string | null
+          validated_by?: string | null
         }
         Update: {
+          admin_notes?: string | null
           card_hash?: string | null
           card_masked?: string | null
           cpf_hash?: string | null
@@ -431,6 +440,9 @@ export type Database = {
           reason?: string
           revoked_at?: string | null
           session_id?: string | null
+          status?: string
+          validated_at?: string | null
+          validated_by?: string | null
         }
         Relationships: [
           {
@@ -838,6 +850,7 @@ export type Database = {
           id: string
           is_guata: boolean
           name: string
+          shield_enabled_at: string | null
           slug: string
           updated_at: string
           use_descubra_kb: boolean
@@ -853,6 +866,7 @@ export type Database = {
           id?: string
           is_guata?: boolean
           name: string
+          shield_enabled_at?: string | null
           slug: string
           updated_at?: string
           use_descubra_kb?: boolean
@@ -863,6 +877,7 @@ export type Database = {
           bot_audio_client_default?: boolean
           bot_audio_monthly_cap?: number | null
           bot_paused_at?: string | null
+          shield_enabled_at?: string | null
           created_at?: string
           id?: string
           is_guata?: boolean

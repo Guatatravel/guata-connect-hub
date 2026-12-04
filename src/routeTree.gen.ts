@@ -32,6 +32,7 @@ import { Route as AppOrganizacoesRouteImport } from './routes/_app.organizacoes'
 import { Route as AppPasshubRouteImport } from './routes/_app.passhub'
 import { Route as AppQuadroRouteImport } from './routes/_app.quadro'
 import { Route as AppRespostasRouteImport } from './routes/_app.respostas'
+import { Route as AppShieldRouteImport } from './routes/_app.shield'
 import { Route as AppSolicitacoesRouteImport } from './routes/_app.solicitacoes'
 import { Route as AppUsuariosRouteImport } from './routes/_app.usuarios'
 import { Route as AppConversasIndexRouteImport } from './routes/_app.conversas.index'
@@ -159,6 +160,11 @@ const AppRespostasRoute = AppRespostasRouteImport.update({
   path: '/respostas',
   getParentRoute: () => AppRoute,
 } as any)
+const AppShieldRoute = AppShieldRouteImport.update({
+  id: '/shield',
+  path: '/shield',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSolicitacoesRoute = AppSolicitacoesRouteImport.update({
   id: '/solicitacoes',
   path: '/solicitacoes',
@@ -247,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/passhub': typeof AppPasshubRoute
   '/quadro': typeof AppQuadroRoute
   '/respostas': typeof AppRespostasRoute
+  '/shield': typeof AppShieldRoute
   '/solicitacoes': typeof AppSolicitacoesRoute
   '/usuarios': typeof AppUsuariosRoute
   '/conversas/$id': typeof AppConversasIdRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/passhub': typeof AppPasshubRoute
   '/quadro': typeof AppQuadroRoute
   '/respostas': typeof AppRespostasRoute
+  '/shield': typeof AppShieldRoute
   '/solicitacoes': typeof AppSolicitacoesRoute
   '/usuarios': typeof AppUsuariosRoute
   '/conversas/$id': typeof AppConversasIdRoute
@@ -321,6 +329,7 @@ export interface FileRoutesById {
   '/_app/passhub': typeof AppPasshubRoute
   '/_app/quadro': typeof AppQuadroRoute
   '/_app/respostas': typeof AppRespostasRoute
+  '/_app/shield': typeof AppShieldRoute
   '/_app/solicitacoes': typeof AppSolicitacoesRoute
   '/_app/usuarios': typeof AppUsuariosRoute
   '/_app/conversas/$id': typeof AppConversasIdRoute
@@ -359,6 +368,7 @@ export interface FileRouteTypes {
     | '/passhub'
     | '/quadro'
     | '/respostas'
+    | '/shield'
     | '/solicitacoes'
     | '/usuarios'
     | '/conversas/$id'
@@ -395,6 +405,7 @@ export interface FileRouteTypes {
     | '/passhub'
     | '/quadro'
     | '/respostas'
+    | '/shield'
     | '/solicitacoes'
     | '/usuarios'
     | '/conversas/$id'
@@ -432,6 +443,7 @@ export interface FileRouteTypes {
     | '/_app/passhub'
     | '/_app/quadro'
     | '/_app/respostas'
+    | '/_app/shield'
     | '/_app/solicitacoes'
     | '/_app/usuarios'
     | '/_app/conversas/$id'
@@ -626,6 +638,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRespostasRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/shield': {
+      id: '/_app/shield'
+      path: '/shield'
+      fullPath: '/shield'
+      preLoaderRoute: typeof AppShieldRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/solicitacoes': {
       id: '/_app/solicitacoes'
       path: '/solicitacoes'
@@ -729,6 +748,7 @@ interface AppRouteChildren {
   AppPasshubRoute: typeof AppPasshubRoute
   AppQuadroRoute: typeof AppQuadroRoute
   AppRespostasRoute: typeof AppRespostasRoute
+  AppShieldRoute: typeof AppShieldRoute
   AppSolicitacoesRoute: typeof AppSolicitacoesRoute
   AppUsuariosRoute: typeof AppUsuariosRoute
   AppConversasIdRoute: typeof AppConversasIdRoute
@@ -753,6 +773,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPasshubRoute: AppPasshubRoute,
   AppQuadroRoute: AppQuadroRoute,
   AppRespostasRoute: AppRespostasRoute,
+  AppShieldRoute: AppShieldRoute,
   AppSolicitacoesRoute: AppSolicitacoesRoute,
   AppUsuariosRoute: AppUsuariosRoute,
   AppConversasIdRoute: AppConversasIdRoute,

@@ -118,6 +118,19 @@ export interface Conversation {
   doNotContactReason?: "declined_invite" | "manual" | "client_request" | "deleted";
   /** Já recusou modelo/convite (mesmo legado). */
   declinedInvite?: boolean;
+  /** Embarque próximo — validação pré-emissão pedida pelo bot. */
+  emissionValidation?: boolean;
+  /** Match Guatá Shield (lista de risco) nesta conversa. */
+  fraudAlert?: {
+    count: number;
+    agencies: number;
+    reasons: string[];
+    lastAt?: string;
+    ownAgency?: boolean;
+    guataValidated?: boolean;
+  } | null;
+  /** Equipe sinalizou risco nesta conversa. */
+  fraudFlagged?: boolean;
   messages: ChatMessage[];
 }
 

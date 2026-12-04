@@ -85,6 +85,23 @@ function groupOfferPanelNote(intake: Record<string, unknown>): string | undefine
   return bits.length ? `Oferta grupo: ${bits.join(" · ")}` : undefined;
 }
 
+function parseFraudAlert(intake: Record<string, unknown>) {
+  const raw = intake["fraud_match"];
+  if (!raw || typeof raw !== "object") return null;
+  const m = raw as Record<string, unknown>;
+  const reasons = Array.isArray(m["reasons"])
+    ? m["reasons"].filter((r): r is string => typeof r === "string")
+    : [];
+  return {
+    count: typeof m["count"] === "number" ? m["count"] : reasons.length || 1,
+    agencies: typeof m["agencies"] === "number" ? m["agencies"] : 1,
+    reasons,
+    lastAt: typeof m["lastAt"] === "string" ? m["lastAt"] : undefined,
+    ownAgency: Boolean(m["ownAgency"]),
+    guataValidated: Boolean(m["guataValidated"]),
+  };
+}
+
 function crmFields(intake: Record<string, unknown>) {
   const crm = parseCrm(intake);
   const dnc = parseDoNotContact(intake);
@@ -97,6 +114,9 @@ function crmFields(intake: Record<string, unknown>) {
     doNotContact: dnc.active,
     doNotContactReason: dnc.reason,
     declinedInvite: hasDeclinedInvite(intake),
+    emissionValidation: typeof intake["emission_validation_at"] === "string",
+    fraudAlert: parseFraudAlert(intake),
+    fraudFlagged: typeof intake["fraud_flagged_at"] === "string",
   };
 }
 
@@ -508,7 +528,14 @@ export const fetchConversations = createServerFn({ method: "POST" })
             const tri = intakeBySession.get(s.id as string);
             const unseenMsg =
               !s.staff_seen_at || new Date(s.staff_seen_at) < new Date(s.last_message_at as string);
-            if (s.mode === "humano") return unseenMsg;
+            if (
+              s.mode === "humano" ||
+              intake["emission_validation_at"] ||
+              intake["fraud_match_at"] ||
+              intake["fraud_flagged_at"]
+            ) {
+              return unseenMsg;
+            }
             return Boolean(tri && tri.status === "novo" && !tri.staffSeenAt);
           })(),
           ...crmFields(intake),
