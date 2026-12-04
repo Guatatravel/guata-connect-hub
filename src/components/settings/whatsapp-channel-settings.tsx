@@ -474,7 +474,7 @@ export function WhatsAppChannelSettings() {
                     {step.links.map((l) => (
                       <li key={l.href}>
                         {"internal" in l && l.internal ? (
-                          <Link to={l.href} className="text-primary underline">
+                          <Link to={l.href} search={{ tab: "agencia", canal: "whatsapp" }} className="text-primary underline">
                             {l.label}
                           </Link>
                         ) : (

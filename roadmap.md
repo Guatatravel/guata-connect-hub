@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Corrigir os quatro erros de tipos reportados nos links de Configurações e modelos WhatsApp
+
 - [ ] Suavizar cores e padronizar letras sem serifa
 - [ ] Organizar Configurações por agência, canais, IA e avançado
 - [ ] Consolidar WhatsApp e Instagram em Configurações
