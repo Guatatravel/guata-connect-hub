@@ -23,7 +23,8 @@ export const Route = createFileRoute("/api/webhooks/reservation-notification")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const key = process.env.GUATA_CHANNEL_API_KEY?.trim();
+        const { resolveChannelApiKey } = await import("@/lib/channel-api-key.server");
+        const key = await resolveChannelApiKey();
         if (!key) {
           return json({ ok: false, error: "webhook_nao_configurado" }, 503);
         }

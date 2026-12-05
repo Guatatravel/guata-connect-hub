@@ -968,6 +968,7 @@ export type Database = {
       }
       platform_ai_policy: {
         Row: {
+          channel_api_key: string | null
           credits_blocked_period: string | null
           id: number
           reply_cap: number | null
@@ -975,12 +976,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          channel_api_key?: string | null
           credits_blocked_period?: string | null
           id: number
           reply_cap?: number | null
           sidebar_preset?: string
         }
         Update: {
+          channel_api_key?: string | null
           credits_blocked_period?: string | null
           id?: number
           reply_cap?: number | null

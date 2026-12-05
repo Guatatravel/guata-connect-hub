@@ -36,6 +36,7 @@ import { WhatsAppChannelSettings } from "@/components/settings/whatsapp-channel-
 import { InstagramChannelSettings } from "@/components/settings/instagram-channel-settings";
 import { ShieldSettingsCard } from "@/components/settings/shield-settings-card";
 import { AppearanceSettingsCard } from "@/components/settings/appearance-settings-card";
+import { ChannelApiKeyCard } from "@/components/settings/channel-api-key-card";
 import { BotPauseSettingsCard } from "@/components/settings/bot-pause-settings-card";
 import { AccountDangerZone } from "@/components/guata/account-danger-zone";
 
@@ -243,6 +244,7 @@ function ConfigPage() {
         </TabsContent>
         <TabsContent value="avancado" className="space-y-6 mt-6">
           <p className="text-sm text-muted-foreground">Conexões técnicas e testes. Não é necessário alterar esta área para atender os clientes.</p>
+          <ChannelApiKeyCard />
           <ShieldSettingsCard />
       <Card className="rounded-lg">
         <CardHeader>
