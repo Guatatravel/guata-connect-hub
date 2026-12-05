@@ -39,6 +39,7 @@ import { Route as AppConversasIndexRouteImport } from './routes/_app.conversas.i
 import { Route as AppConversasIdRouteImport } from './routes/_app.conversas.$id'
 import { Route as AppTriagensIndexRouteImport } from './routes/_app.triagens.index'
 import { Route as AppTriagensIdRouteImport } from './routes/_app.triagens.$id'
+import { Route as ApiPublicSiteChatRouteImport } from './routes/api/public/site-chat'
 import { Route as ApiPublicCronFollowUpsRouteImport } from './routes/api/public/cron/follow-ups'
 import { Route as ApiPublicCronResumeHandoffsRouteImport } from './routes/api/public/cron/resume-handoffs'
 import { Route as ApiPublicOauthInstagramRouteImport } from './routes/api/public/oauth/instagram'
@@ -195,6 +196,11 @@ const AppTriagensIdRoute = AppTriagensIdRouteImport.update({
   path: '/triagens/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiPublicSiteChatRoute = ApiPublicSiteChatRouteImport.update({
+  id: '/api/public/site-chat',
+  path: '/api/public/site-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronFollowUpsRoute = ApiPublicCronFollowUpsRouteImport.update({
   id: '/api/public/cron/follow-ups',
   path: '/api/public/cron/follow-ups',
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/usuarios': typeof AppUsuariosRoute
   '/conversas/$id': typeof AppConversasIdRoute
   '/triagens/$id': typeof AppTriagensIdRoute
+  '/api/public/site-chat': typeof ApiPublicSiteChatRoute
   '/conversas/': typeof AppConversasIndexRoute
   '/triagens/': typeof AppTriagensIndexRoute
   '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
@@ -295,6 +302,7 @@ export interface FileRoutesByTo {
   '/usuarios': typeof AppUsuariosRoute
   '/conversas/$id': typeof AppConversasIdRoute
   '/triagens/$id': typeof AppTriagensIdRoute
+  '/api/public/site-chat': typeof ApiPublicSiteChatRoute
   '/conversas': typeof AppConversasIndexRoute
   '/triagens': typeof AppTriagensIndexRoute
   '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
@@ -334,6 +342,7 @@ export interface FileRoutesById {
   '/_app/usuarios': typeof AppUsuariosRoute
   '/_app/conversas/$id': typeof AppConversasIdRoute
   '/_app/triagens/$id': typeof AppTriagensIdRoute
+  '/api/public/site-chat': typeof ApiPublicSiteChatRoute
   '/_app/conversas/': typeof AppConversasIndexRoute
   '/_app/triagens/': typeof AppTriagensIndexRoute
   '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
@@ -373,6 +382,7 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/conversas/$id'
     | '/triagens/$id'
+    | '/api/public/site-chat'
     | '/conversas/'
     | '/triagens/'
     | '/api/public/cron/follow-ups'
@@ -410,6 +420,7 @@ export interface FileRouteTypes {
     | '/usuarios'
     | '/conversas/$id'
     | '/triagens/$id'
+    | '/api/public/site-chat'
     | '/conversas'
     | '/triagens'
     | '/api/public/cron/follow-ups'
@@ -448,6 +459,7 @@ export interface FileRouteTypes {
     | '/_app/usuarios'
     | '/_app/conversas/$id'
     | '/_app/triagens/$id'
+    | '/api/public/site-chat'
     | '/_app/conversas/'
     | '/_app/triagens/'
     | '/api/public/cron/follow-ups'
@@ -467,6 +479,7 @@ export interface RootRouteChildren {
   SemAgenciaRoute: typeof SemAgenciaRoute
   SetupRoute: typeof SetupRoute
   TrocarSenhaRoute: typeof TrocarSenhaRoute
+  ApiPublicSiteChatRoute: typeof ApiPublicSiteChatRoute
   ApiPublicCronFollowUpsRoute: typeof ApiPublicCronFollowUpsRoute
   ApiPublicCronResumeHandoffsRoute: typeof ApiPublicCronResumeHandoffsRoute
   ApiPublicOauthInstagramRoute: typeof ApiPublicOauthInstagramRoute
@@ -687,6 +700,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTriagensIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/public/site-chat': {
+      id: '/api/public/site-chat'
+      path: '/api/public/site-chat'
+      fullPath: '/api/public/site-chat'
+      preLoaderRoute: typeof ApiPublicSiteChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/follow-ups': {
       id: '/api/public/cron/follow-ups'
       path: '/api/public/cron/follow-ups'
@@ -793,6 +813,7 @@ const rootRouteChildren: RootRouteChildren = {
   SemAgenciaRoute: SemAgenciaRoute,
   SetupRoute: SetupRoute,
   TrocarSenhaRoute: TrocarSenhaRoute,
+  ApiPublicSiteChatRoute: ApiPublicSiteChatRoute,
   ApiPublicCronFollowUpsRoute: ApiPublicCronFollowUpsRoute,
   ApiPublicCronResumeHandoffsRoute: ApiPublicCronResumeHandoffsRoute,
   ApiPublicOauthInstagramRoute: ApiPublicOauthInstagramRoute,

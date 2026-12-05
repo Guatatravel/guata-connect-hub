@@ -2,7 +2,7 @@ import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { BrandLogo } from "@/components/guata/brand-logo";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, MessageCircle, FileCheck, Sparkles } from "lucide-react";
+import { ShieldCheck, MessageCircle, FileCheck, ArrowRight, Globe2, Building2, Plane, Store, Lock, BarChart3, CheckCircle2 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -32,155 +32,178 @@ function Index() {
   return <LandingPage />;
 }
 
+const SEGMENTS = [
+  { icon: Plane, title: "Agências e operadoras", text: "Cotação, briefing de viagem e coleta de dados para emissão." },
+  { icon: Building2, title: "Hotelaria e receptivos", text: "Reservas, passeios e dúvidas respondidas a qualquer hora." },
+  { icon: Store, title: "Comércio e serviços", text: "Atendimento, qualificação de leads e agendamento no WhatsApp." },
+  { icon: Globe2, title: "Eventos e destinos", text: "Informação oficial de agenda, ingressos e roteiros locais." },
+];
+
+const BENEFITS = [
+  { icon: MessageCircle, title: "Atendimento 24/7", text: "Responde com o conhecimento da sua empresa, sem inventar preços, e qualifica cada contato." },
+  { icon: FileCheck, title: "Dados prontos para operar", text: "Coleta nome, documento e e-mail no formato que sua equipe usa e entrega tudo organizado no painel." },
+  { icon: ShieldCheck, title: "Guatá Shield", text: "Rede colaborativa que identifica contatos já sinalizados por fraude e alerta a equipe antes da venda." },
+  { icon: BarChart3, title: "Gestão em um só lugar", text: "Conversas, triagens, cotações e equipe em um painel claro, com o celular continuando a funcionar." },
+];
+
+const FRAUDS = [
+  "Compras com cartão de terceiros ou clonado",
+  "Embarques em menos de 7 dias com urgência atípica",
+  "Contestações e cancelamentos após o uso do serviço",
+  "Documentos adulterados e troca de número para reincidir",
+];
+
 function LandingPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 py-5 md:px-10">
-        <div className="flex items-center gap-3">
-          <BrandLogo className="h-10 w-10 text-xl" />
-          <span className="font-semibold tracking-tight text-lg">Guatá Channel</span>
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+          <div className="flex items-center gap-3">
+            <BrandLogo className="h-9 w-9 text-lg" />
+            <span className="font-semibold tracking-tight">Guatá Channel</span>
+          </div>
+          <nav className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
+            <a href="#solucao" className="hover:text-foreground">Solução</a>
+            <a href="#segmentos" className="hover:text-foreground">Segmentos</a>
+            <a href="#seguranca" className="hover:text-foreground">Segurança</a>
+            <a href="#labs" className="hover:text-foreground">Guatá Labs</a>
+          </nav>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/login">Entrar</Link>
+          </Button>
         </div>
-        <Button asChild variant="outline" className="bg-background/70 backdrop-blur">
-          <Link to="/login">Entrar no painel</Link>
-        </Button>
       </header>
 
-      <section className="relative min-h-[100svh] overflow-hidden">
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 80% 60% at 70% 20%, oklch(0.72 0.18 50 / 0.2), transparent 55%), radial-gradient(ellipse 70% 50% at 10% 80%, oklch(0.55 0.2 255 / 0.22), transparent 50%), linear-gradient(160deg, oklch(0.99 0 0), oklch(0.96 0.02 255))",
-          }}
-        />
-        <div
-          className="absolute inset-0 opacity-[0.35]"
-          style={{
-            backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232563EB' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")",
-          }}
-        />
-        <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-5xl flex-col justify-end px-6 pb-16 pt-28 md:justify-center md:px-10 md:pb-24">
-          <p className="mb-4 text-sm font-medium uppercase tracking-[0.2em] text-primary/80 animate-in fade-in duration-700">
-            Guatá Channel
-          </p>
-          <h1 className="max-w-3xl text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-6xl animate-in fade-in slide-in-from-bottom-3 duration-700">
-            Inteligência Artificial que atende, vende 24/7 e blinda sua operação contra golpes e
-            contestações.
-          </h1>
-          <p className="mt-5 max-w-xl text-base text-muted-foreground md:text-lg animate-in fade-in slide-in-from-bottom-2 duration-1000">
-            Para agências, receptivos, pousadas e negócios de turismo que perdem tempo no WhatsApp e
-            se expõem a chargebacks de última hora.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3 animate-in fade-in duration-1000">
-            <Button asChild size="lg" className="shadow-md">
-              <Link to="/login">Acessar o painel</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="bg-card/60 backdrop-blur">
-              <a href="#labs">Convite Guatá Labs</a>
-            </Button>
+      <section className="border-b border-border">
+        <div className="mx-auto grid max-w-6xl gap-14 px-6 py-20 md:grid-cols-[1.1fr_0.9fr] md:items-center md:py-28">
+          <div>
+            <p className="text-sm font-medium text-primary">Plataforma de atendimento inteligente</p>
+            <h1 className="mt-4 text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl">
+              Atendimento que vende e protege sua operação no WhatsApp.
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
+              O Guatá Channel une inteligência artificial, equipe humana e uma rede antifraude
+              colaborativa para empresas de turismo e de qualquer setor que vende pelo WhatsApp.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <a href="#labs">
+                  Solicitar acesso <ArrowRight className="ml-1 h-4 w-4" />
+                </a>
+              </Button>
+              <Button asChild size="lg" variant="ghost">
+                <a href="#solucao">Conhecer a solução</a>
+              </Button>
+            </div>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <span className="text-sm font-medium">Triagem #2481</span>
+              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">Pronta para cotação</span>
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-y-3 text-sm">
+              {[["Destino", "Bonito/MS"], ["Saída", "Campo Grande"], ["Datas", "12 a 16 jul"], ["Pessoas", "2 adultos, 1 criança"]].map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className="font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-5 space-y-2 border-t border-border pt-4 text-sm">
+              {["Dados dos passageiros recebidos", "Contato sem alertas no Guatá Shield", "Encaminhado ao consultor"].map((t) => (
+                <p key={t} className="flex items-center gap-2 text-muted-foreground">
+                  <CheckCircle2 className="h-4 w-4 text-primary" /> {t}
+                </p>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="border-y border-border bg-card/40 px-6 py-20 md:px-10">
-        <div className="mx-auto max-w-5xl">
-          <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-            Do primeiro &ldquo;Oi&rdquo; à pré-emissão segura
-          </h2>
+      <section id="solucao" className="px-6 py-24">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="max-w-2xl text-3xl font-semibold tracking-tight">O que muda na sua operação</h2>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            O Guatá conversa no WhatsApp, coleta dados nacionais ou internacionais e, no embarque
-            próximo, passa a emissão para o especialista — com documentos prontos no painel.
+            Menos tempo respondendo o básico, mais vendas fechadas e decisões seguras antes de emitir ou entregar.
           </p>
-          <ol className="mt-12 grid gap-10 md:grid-cols-3">
-            {[
-              {
-                icon: MessageCircle,
-                title: "Atende 24/7",
-                text: "Responde curiosidades e qualifica a viagem com tom de consultor, sem textão.",
-              },
-              {
-                icon: FileCheck,
-                title: "Coleta para emissão",
-                text: "Nome no documento, CPF ou passaporte, e-mail e fotos quando o embarque é próximo.",
-              },
-              {
-                icon: ShieldCheck,
-                title: "Handoff seguro",
-                text: "Validação pré-emissão no painel: badge, dossiê e histórico para emitir com calma.",
-              },
-            ].map((step) => (
-              <li key={step.title} className="space-y-3">
-                <step.icon className="h-8 w-8 text-primary" />
-                <h3 className="text-lg font-semibold">{step.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{step.text}</p>
+          <div className="mt-14 grid gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-2">
+            {BENEFITS.map((b) => (
+              <div key={b.title} className="bg-card p-8">
+                <b.icon className="h-6 w-6 text-primary" />
+                <h3 className="mt-4 font-semibold">{b.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{b.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="segmentos" className="border-y border-border bg-muted/40 px-6 py-24">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="text-3xl font-semibold tracking-tight">Feito para o turismo. Pronto para outros setores.</h2>
+          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {SEGMENTS.map((s) => (
+              <div key={s.title}>
+                <s.icon className="h-6 w-6 text-primary" />
+                <h3 className="mt-4 font-semibold">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="seguranca" className="px-6 py-24">
+        <div className="mx-auto grid max-w-6xl gap-14 md:grid-cols-2">
+          <div>
+            <p className="text-sm font-medium text-primary">Guatá Shield</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight">Golpes custam caro. A decisão continua com você.</h2>
+            <p className="mt-4 leading-relaxed text-muted-foreground">
+              O atendimento segue natural para o cliente. Quando há sinais de risco, o Guatá pede os
+              documentos, não conclui a venda e encaminha ao especialista com o motivo do alerta — para
+              validar com o fornecedor antes de qualquer emissão.
+            </p>
+            <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              Dados sensíveis compartilhados entre empresas apenas como impressão digital criptografada,
+              em linha com a LGPD.
+            </p>
+          </div>
+          <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+            {FRAUDS.map((f) => (
+              <li key={f} className="flex items-center gap-3 px-6 py-5 text-sm">
+                <ShieldCheck className="h-5 w-5 shrink-0 text-primary" /> {f}
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
       </section>
 
-      <section className="px-6 py-20 md:px-10">
-        <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-[1.1fr_0.9fr] md:items-center">
-          <div>
-            <p className="text-sm font-medium uppercase tracking-[0.18em] text-destructive/80">
-              Guatá Shield
-            </p>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight md:text-3xl">
-              Proteção colaborativa contra chargebacks e fraudes de última hora
-            </h2>
-            <p className="mt-4 text-muted-foreground leading-relaxed">
-              A equipe sinaliza risco com motivos padronizados. Telefone, CPF e cartão ficam só como
-              impressão digital. Se o contato voltar — nesta ou em outra agência do ecossistema — o
-              bot transfere em silêncio com alerta vermelho no painel.
+      <section id="labs" className="bg-foreground px-6 py-24 text-background">
+        <div className="mx-auto flex max-w-6xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-sm font-medium opacity-70">Guatá Labs</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight">Faça parte das empresas que estão construindo o Guatá.</h2>
+            <p className="mt-4 leading-relaxed opacity-75">
+              Acesso antecipado a novos módulos, implantação acompanhada e participação direta na evolução da plataforma.
             </p>
           </div>
-          <div className="rounded-2xl border border-destructive/25 bg-destructive/5 p-6 space-y-3">
-            <p className="text-sm font-semibold text-destructive">Contato já sinalizado</p>
-            <p className="text-sm text-muted-foreground">
-              Histórico compartilhado · só motivo e data para outras agências · evidências ficam na
-              sua conversa.
-            </p>
-            <ul className="text-sm space-y-2 text-foreground/90">
-              <li>· Cartão de terceiro / clonado</li>
-              <li>· Documento falso ou adulterado</li>
-              <li>· Chargeback / arrependimento indevido</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section id="labs" className="border-t border-border bg-primary px-6 py-20 text-primary-foreground md:px-10">
-        <div className="mx-auto max-w-5xl">
-          <div className="flex items-center gap-2 text-accent">
-            <Sparkles className="h-5 w-5" />
-            <span className="text-sm font-medium uppercase tracking-[0.18em]">Guatá Labs</span>
-          </div>
-          <h2 className="mt-4 max-w-2xl text-2xl font-semibold tracking-tight md:text-4xl">
-            Acesso antecipado para negócios selecionados
-          </h2>
-          <p className="mt-4 max-w-xl text-primary-foreground/80 leading-relaxed">
-            Participe do ecossistema, teste novos módulos e ajude a moldar a próxima geração do
-            atendimento blindado no turismo.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button asChild size="lg" variant="secondary">
-              <a href="mailto:contato@guata.ai?subject=Guatá%20Labs">Pedir convite</a>
+              <a href="mailto:contato@guata.ai?subject=Guatá%20Labs">Solicitar convite</a>
             </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10"
-            >
-              <Link to="/login">Já tenho acesso</Link>
+            <Button asChild size="lg" variant="ghost" className="text-background hover:bg-background/10 hover:text-background">
+              <Link to="/login">Já sou cliente</Link>
             </Button>
           </div>
         </div>
       </section>
 
-      <footer className="px-6 py-8 text-center text-sm text-muted-foreground md:px-10">
-        Guatá Channel · atendimento, vendas e proteção no WhatsApp
+      <footer className="border-t border-border px-6 py-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+          <span>© {new Date().getFullYear()} Guatá</span>
+          <span>Atendimento, vendas e proteção no WhatsApp</span>
+        </div>
       </footer>
     </div>
   );
