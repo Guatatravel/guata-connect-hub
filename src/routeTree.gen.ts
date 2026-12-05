@@ -40,6 +40,7 @@ import { Route as AppConversasIdRouteImport } from './routes/_app.conversas.$id'
 import { Route as AppTriagensIndexRouteImport } from './routes/_app.triagens.index'
 import { Route as AppTriagensIdRouteImport } from './routes/_app.triagens.$id'
 import { Route as ApiPublicSiteChatRouteImport } from './routes/api/public/site-chat'
+import { Route as ApiWebhooksReservationNotificationRouteImport } from './routes/api/webhooks/reservation-notification'
 import { Route as ApiPublicCronFollowUpsRouteImport } from './routes/api/public/cron/follow-ups'
 import { Route as ApiPublicCronResumeHandoffsRouteImport } from './routes/api/public/cron/resume-handoffs'
 import { Route as ApiPublicOauthInstagramRouteImport } from './routes/api/public/oauth/instagram'
@@ -201,6 +202,12 @@ const ApiPublicSiteChatRoute = ApiPublicSiteChatRouteImport.update({
   path: '/api/public/site-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWebhooksReservationNotificationRoute =
+  ApiWebhooksReservationNotificationRouteImport.update({
+    id: '/api/webhooks/reservation-notification',
+    path: '/api/webhooks/reservation-notification',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCronFollowUpsRoute = ApiPublicCronFollowUpsRouteImport.update({
   id: '/api/public/cron/follow-ups',
   path: '/api/public/cron/follow-ups',
@@ -265,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/conversas/$id': typeof AppConversasIdRoute
   '/triagens/$id': typeof AppTriagensIdRoute
   '/api/public/site-chat': typeof ApiPublicSiteChatRoute
+  '/api/webhooks/reservation-notification': typeof ApiWebhooksReservationNotificationRoute
   '/conversas/': typeof AppConversasIndexRoute
   '/triagens/': typeof AppTriagensIndexRoute
   '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
@@ -303,6 +311,7 @@ export interface FileRoutesByTo {
   '/conversas/$id': typeof AppConversasIdRoute
   '/triagens/$id': typeof AppTriagensIdRoute
   '/api/public/site-chat': typeof ApiPublicSiteChatRoute
+  '/api/webhooks/reservation-notification': typeof ApiWebhooksReservationNotificationRoute
   '/conversas': typeof AppConversasIndexRoute
   '/triagens': typeof AppTriagensIndexRoute
   '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
@@ -343,6 +352,7 @@ export interface FileRoutesById {
   '/_app/conversas/$id': typeof AppConversasIdRoute
   '/_app/triagens/$id': typeof AppTriagensIdRoute
   '/api/public/site-chat': typeof ApiPublicSiteChatRoute
+  '/api/webhooks/reservation-notification': typeof ApiWebhooksReservationNotificationRoute
   '/_app/conversas/': typeof AppConversasIndexRoute
   '/_app/triagens/': typeof AppTriagensIndexRoute
   '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
@@ -383,6 +393,7 @@ export interface FileRouteTypes {
     | '/conversas/$id'
     | '/triagens/$id'
     | '/api/public/site-chat'
+    | '/api/webhooks/reservation-notification'
     | '/conversas/'
     | '/triagens/'
     | '/api/public/cron/follow-ups'
@@ -421,6 +432,7 @@ export interface FileRouteTypes {
     | '/conversas/$id'
     | '/triagens/$id'
     | '/api/public/site-chat'
+    | '/api/webhooks/reservation-notification'
     | '/conversas'
     | '/triagens'
     | '/api/public/cron/follow-ups'
@@ -460,6 +472,7 @@ export interface FileRouteTypes {
     | '/_app/conversas/$id'
     | '/_app/triagens/$id'
     | '/api/public/site-chat'
+    | '/api/webhooks/reservation-notification'
     | '/_app/conversas/'
     | '/_app/triagens/'
     | '/api/public/cron/follow-ups'
@@ -480,6 +493,7 @@ export interface RootRouteChildren {
   SetupRoute: typeof SetupRoute
   TrocarSenhaRoute: typeof TrocarSenhaRoute
   ApiPublicSiteChatRoute: typeof ApiPublicSiteChatRoute
+  ApiWebhooksReservationNotificationRoute: typeof ApiWebhooksReservationNotificationRoute
   ApiPublicCronFollowUpsRoute: typeof ApiPublicCronFollowUpsRoute
   ApiPublicCronResumeHandoffsRoute: typeof ApiPublicCronResumeHandoffsRoute
   ApiPublicOauthInstagramRoute: typeof ApiPublicOauthInstagramRoute
@@ -707,6 +721,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSiteChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/webhooks/reservation-notification': {
+      id: '/api/webhooks/reservation-notification'
+      path: '/api/webhooks/reservation-notification'
+      fullPath: '/api/webhooks/reservation-notification'
+      preLoaderRoute: typeof ApiWebhooksReservationNotificationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/follow-ups': {
       id: '/api/public/cron/follow-ups'
       path: '/api/public/cron/follow-ups'
@@ -814,6 +835,8 @@ const rootRouteChildren: RootRouteChildren = {
   SetupRoute: SetupRoute,
   TrocarSenhaRoute: TrocarSenhaRoute,
   ApiPublicSiteChatRoute: ApiPublicSiteChatRoute,
+  ApiWebhooksReservationNotificationRoute:
+    ApiWebhooksReservationNotificationRoute,
   ApiPublicCronFollowUpsRoute: ApiPublicCronFollowUpsRoute,
   ApiPublicCronResumeHandoffsRoute: ApiPublicCronResumeHandoffsRoute,
   ApiPublicOauthInstagramRoute: ApiPublicOauthInstagramRoute,
@@ -824,13 +847,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
