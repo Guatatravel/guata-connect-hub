@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchInstagramSettings, saveInstagramSettings } from "@/lib/instagram.functions";
+import type { DmMode, PublicReplyMode, TriggerMode } from "@/lib/instagram-modes.shared";
 import { startInstagramOAuth, fetchInstagramOAuthResult, finishInstagramOAuth } from "@/lib/instagram-oauth.functions";
 
 type Form = {
@@ -23,7 +24,28 @@ type Form = {
   replyAnyQuestion: boolean;
   commentReplies: string;
   dmExtra: string;
+  triggerMode: TriggerMode;
+  publicReplyMode: PublicReplyMode;
+  dmMode: DmMode;
+  dmTemplate: string;
 };
+
+function ChoiceGroup<T extends string>({ label, value, options, onChange, disabled }: { label: string; value: T; options: { value: T; title: string; text: string }[]; onChange: (v: T) => void; disabled: boolean }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium mb-2">{label}</legend>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {options.map((o) => (
+          <button key={o.value} type="button" disabled={disabled} onClick={() => onChange(o.value)} aria-pressed={value === o.value}
+            className={`rounded-lg border p-3 text-left transition-colors disabled:opacity-60 ${value === o.value ? "border-primary bg-primary/10" : "border-border hover:bg-muted"}`}>
+            <span className="block text-sm font-medium">{o.title}</span>
+            <span className="block text-xs text-muted-foreground mt-1">{o.text}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 const STATUS: Record<string, string> = { respondido: "Respondido", ignorado: "Ignorado", erro: "Erro", recebido: "Recebido" };
 
@@ -123,6 +145,10 @@ export function InstagramChannelSettings() {
         replyAnyQuestion: data.replyAnyQuestion,
         commentReplies: data.commentReplies.join("\n"),
         dmExtra: data.dmExtra,
+        triggerMode: data.triggerMode,
+        publicReplyMode: data.publicReplyMode,
+        dmMode: data.dmMode,
+        dmTemplate: data.dmTemplate,
       });
   }, [data, form]);
 
@@ -138,6 +164,10 @@ export function InstagramChannelSettings() {
           replyAnyQuestion: f.replyAnyQuestion,
           commentReplies: f.commentReplies.split("\n").map((k) => k.trim()).filter(Boolean),
           dmExtra: f.dmExtra,
+          triggerMode: f.triggerMode,
+          publicReplyMode: f.publicReplyMode,
+          dmMode: f.dmMode,
+          dmTemplate: f.dmTemplate,
         },
       }),
     onSuccess: () => {
@@ -228,29 +258,66 @@ export function InstagramChannelSettings() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Regra geral</CardTitle>
-          <CardDescription>Vale para todos os posts e Reels. Configure uma vez.</CardDescription>
+          <CardTitle>Como o Guatá responde</CardTitle>
+          <CardDescription>Vale para todos os posts e Reels. Escolha uma opção em cada etapa.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Palavras-chave (separadas por vírgula)</Label>
-            <Input value={form.keywords} onChange={(e) => set("keywords", e.target.value)} disabled={disabled} />
+        <CardContent className="space-y-6">
+          <ChoiceGroup label="1. Quando responder" value={form.triggerMode} onChange={(v) => set("triggerMode", v)} disabled={disabled} options={[
+            { value: "keywords", title: "Só palavras-chave", text: "Responde quem escrever uma das palavras abaixo." },
+            { value: "keywords_questions", title: "Palavras-chave + perguntas", text: "Também responde comentários com “?”." },
+            { value: "all", title: "Todos os comentários", text: "Responde qualquer comentário. Use em campanhas." },
+          ]} />
+          {form.triggerMode !== "all" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="ig-keywords">Palavras-chave (separadas por vírgula)</Label>
+              <Input id="ig-keywords" value={form.keywords} onChange={(e) => set("keywords", e.target.value)} disabled={disabled} />
+            </div>
+          )}
+
+          <ChoiceGroup label="2. Resposta no post (pública)" value={form.publicReplyMode} onChange={(v) => set("publicReplyMode", v)} disabled={disabled} options={[
+            { value: "fixed", title: "Frases prontas", text: "Sorteia uma das suas frases, para não parecer spam." },
+            { value: "ai", title: "Guatá escreve", text: "A IA responde curto, sem preços nem links." },
+            { value: "off", title: "Não responder no post", text: "Só manda o Direct, sem comentar." },
+          ]} />
+          {form.publicReplyMode === "fixed" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="ig-replies">Frases públicas (uma por linha — use {"{nome}"})</Label>
+              <Textarea id="ig-replies" rows={4} value={form.commentReplies} onChange={(e) => set("commentReplies", e.target.value)} disabled={disabled} />
+            </div>
+          )}
+
+          <ChoiceGroup label="3. Mensagem no Direct" value={form.dmMode} onChange={(v) => set("dmMode", v)} disabled={disabled} options={[
+            { value: "ai", title: "Guatá escreve", text: "Mensagem personalizada para o comentário, no idioma da pessoa." },
+            { value: "template", title: "Mensagem fixa", text: "Sempre o mesmo texto que você escrever." },
+            { value: "off", title: "Não enviar Direct", text: "Só responde no post." },
+          ]} />
+          {form.dmMode === "ai" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="ig-dm-extra">Instrução extra para o Direct (opcional)</Label>
+              <Textarea id="ig-dm-extra" rows={2} value={form.dmExtra} onChange={(e) => set("dmExtra", e.target.value)} disabled={disabled} placeholder="Ex.: mencione a promoção de Bonito deste mês" />
+            </div>
+          )}
+          {form.dmMode === "template" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="ig-dm-template">Texto do Direct (use {"{nome}"})</Label>
+              <Textarea id="ig-dm-template" rows={3} value={form.dmTemplate} onChange={(e) => set("dmTemplate", e.target.value)} disabled={disabled} />
+            </div>
+          )}
+
+          <div className="rounded-lg border border-border bg-muted/40 p-4 space-y-3 text-sm">
+            <p className="font-medium">Pré-visualização</p>
+            <p><span className="text-muted-foreground">Comentário de @maria:</span> “Quero saber o valor desse roteiro”</p>
+            <p><span className="text-muted-foreground">No post:</span>{" "}
+              {form.publicReplyMode === "off" ? "— sem resposta pública —" : form.publicReplyMode === "ai" ? "Texto curto escrito pelo Guatá para esse comentário." : (form.commentReplies.split("\n").find((l) => l.trim()) ?? "").replaceAll("{nome}", "maria")}
+            </p>
+            <p><span className="text-muted-foreground">No Direct:</span>{" "}
+              {form.dmMode === "off" ? "— sem Direct —" : form.dmMode === "ai" ? "Mensagem escrita pelo Guatá, sem inventar preços" : form.dmTemplate.replaceAll("{nome}", "maria")}
+              {form.dmMode !== "off" && <span className="block text-muted-foreground mt-1">👉 link do seu WhatsApp</span>}
+            </p>
           </div>
-          <div className="flex items-center justify-between gap-4">
-            <Label>Também responder comentários com pergunta (“?”)</Label>
-            <Switch checked={form.replyAnyQuestion} onCheckedChange={(v) => set("replyAnyQuestion", v)} disabled={disabled} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Respostas públicas (uma por linha, varia para evitar spam — use {"{nome}"})</Label>
-            <Textarea rows={4} value={form.commentReplies} onChange={(e) => set("commentReplies", e.target.value)} disabled={disabled} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Instrução extra para o Direct (opcional)</Label>
-            <Textarea rows={2} value={form.dmExtra} onChange={(e) => set("dmExtra", e.target.value)} disabled={disabled} placeholder="Ex.: mencione a promoção de Bonito deste mês" />
-          </div>
-          <p className="text-xs text-muted-foreground">
-            O Guatá escreve o Direct no idioma da pessoa, sem inventar preços, e sempre termina com o link do WhatsApp.
-          </p>
+          {form.publicReplyMode === "off" && form.dmMode === "off" && (
+            <p className="text-sm text-destructive">Com as duas respostas desligadas, o Guatá não fará nada nos comentários.</p>
+          )}
         </CardContent>
       </Card>
 

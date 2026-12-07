@@ -4,6 +4,7 @@
  * O token do Instagram nunca sai do servidor.
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { asMode, DM_MODES, fillName, PUBLIC_REPLY_MODES, shouldTriggerComment, TRIGGER_MODES } from "@/lib/instagram-modes.shared";
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 
@@ -17,6 +18,10 @@ export type IgSettings = {
   reply_any_question: boolean;
   comment_replies: string[];
   dm_extra: string | null;
+  trigger_mode: string;
+  public_reply_mode: string;
+  dm_mode: string;
+  dm_template: string | null;
 };
 
 export async function loadIgSettings(orgId: string): Promise<IgSettings | null> {
@@ -81,6 +86,29 @@ async function writeDm(
   return `Oi @${username}! Que bom ver seu interesse 💚 Vamos continuar pelo WhatsApp que lá eu monto tudo certinho pra você.`;
 }
 
+async function writePublicReply(organizationId: string, commentText: string, username: string, sendsDm: boolean): Promise<string> {
+  const { chatForOrganization } = await import("@/lib/ai-quota.server");
+  try {
+    const out = await chatForOrganization(
+      organizationId,
+      [
+        {
+          role: "system",
+          content:
+            "Você é o Guatá. Escreva uma resposta pública curta (máx. 2 frases) a um comentário do Instagram, cordial, no idioma do comentário, sem markdown, sem preços, sem links e sem dados pessoais. " +
+            (sendsDm ? "Diga que enviou os detalhes no Direct." : "Convide a pessoa a chamar no WhatsApp pelo link da bio."),
+        },
+        { role: "user", content: `Comentário de @${username}: "${commentText}"` },
+      ],
+      { maxTokens: 90, temperature: 0.7 },
+    );
+    if (out) return out.trim();
+  } catch {
+    /* fallback abaixo */
+  }
+  return sendsDm ? `Oi @${username}, te chamei no Direct! ✨` : `Oi @${username}! Chama a gente no WhatsApp pelo link da bio 💚`;
+}
+
 /** Processa um comentário recebido pelo webhook. */
 export async function handleIgComment(input: {
   igAccountId: string;
@@ -115,22 +143,33 @@ export async function handleIgComment(input: {
       .eq("comment_id", input.commentId);
 
   if (!s.enabled || !s.access_token || !s.whatsapp_number) return void (await mark("ignorado", "Ponte desligada ou incompleta"));
-  if (!shouldTrigger(input.text, s.keywords, s.reply_any_question)) return void (await mark("ignorado"));
+  const triggerMode = asMode(TRIGGER_MODES, s.trigger_mode, s.reply_any_question ? "keywords_questions" : "keywords");
+  const replyMode = asMode(PUBLIC_REPLY_MODES, s.public_reply_mode, "fixed");
+  const dmMode = asMode(DM_MODES, s.dm_mode, "ai");
+  if (!shouldTriggerComment(input.text, s.keywords, triggerMode)) return void (await mark("ignorado"));
 
   try {
-    const replies = s.comment_replies.filter((r) => r.trim());
-    const reply = (replies[Math.floor(Math.random() * replies.length)] ?? "Te chamei no Direct, @{nome}!").replaceAll(
-      "{nome}",
-      input.username,
-    );
-    await graphPost(`/${input.commentId}/replies`, s.access_token, { message: reply });
+    if (replyMode !== "off") {
+      let reply: string;
+      if (replyMode === "ai") {
+        reply = await writePublicReply(s.organization_id, input.text, input.username, dmMode !== "off");
+      } else {
+        const replies = s.comment_replies.filter((r) => r.trim());
+        reply = fillName(replies[Math.floor(Math.random() * replies.length)] ?? "Te chamei no Direct, @{nome}!", input.username);
+      }
+      await graphPost(`/${input.commentId}/replies`, s.access_token, { message: reply });
+    }
 
-    const dm = await writeDm(s.organization_id, input.text, input.username, s.dm_extra);
-    const link = whatsappLink(s.whatsapp_number, `Olá! Vim pelo Instagram: "${input.text.slice(0, 120)}"`);
-    await graphPost(`/${s.ig_account_id}/messages`, s.access_token, {
-      recipient: { comment_id: input.commentId },
-      message: { text: `${dm}\n\n👉 ${link}` },
-    });
+    if (dmMode !== "off") {
+      const dm = dmMode === "template" && s.dm_template?.trim()
+        ? fillName(s.dm_template.trim(), input.username)
+        : await writeDm(s.organization_id, input.text, input.username, s.dm_extra);
+      const link = whatsappLink(s.whatsapp_number, `Olá! Vim pelo Instagram: "${input.text.slice(0, 120)}"`);
+      await graphPost(`/${s.ig_account_id}/messages`, s.access_token, {
+        recipient: { comment_id: input.commentId },
+        message: { text: `${dm}\n\n👉 ${link}` },
+      });
+    }
     await mark("respondido");
   } catch (e) {
     await mark("erro", e instanceof Error ? e.message : String(e));

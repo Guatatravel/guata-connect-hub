@@ -553,11 +553,15 @@ export type Database = {
           access_token: string | null
           comment_replies: string[]
           dm_extra: string | null
+          dm_mode: string
+          dm_template: string | null
           enabled: boolean
           ig_account_id: string | null
           keywords: string[]
           organization_id: string
+          public_reply_mode: string
           reply_any_question: boolean
+          trigger_mode: string
           updated_at: string
           whatsapp_number: string | null
         }
@@ -566,11 +570,15 @@ export type Database = {
           access_token?: string | null
           comment_replies?: string[]
           dm_extra?: string | null
+          dm_mode?: string
+          dm_template?: string | null
           enabled?: boolean
           ig_account_id?: string | null
           keywords?: string[]
           organization_id: string
+          public_reply_mode?: string
           reply_any_question?: boolean
+          trigger_mode?: string
           updated_at?: string
           whatsapp_number?: string | null
         }
@@ -578,11 +586,15 @@ export type Database = {
           access_token?: string | null
           comment_replies?: string[]
           dm_extra?: string | null
+          dm_mode?: string
+          dm_template?: string | null
           enabled?: boolean
           ig_account_id?: string | null
           keywords?: string[]
           organization_id?: string
+          public_reply_mode?: string
           reply_any_question?: boolean
+          trigger_mode?: string
           updated_at?: string
           whatsapp_number?: string | null
         }
