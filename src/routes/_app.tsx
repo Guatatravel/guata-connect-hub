@@ -79,8 +79,15 @@ function AppLayoutInner({
   });
 
   useEffect(() => {
-    const preset = theme?.effective ?? DEFAULT_SIDEBAR_PRESET;
+    // Só aplica quando o tema chegou; enquanto carrega, mantém a cor salva no navegador.
+    if (!theme) return;
+    const preset = theme.effective ?? DEFAULT_SIDEBAR_PRESET;
     document.documentElement.setAttribute("data-sidebar-theme", preset);
+    try {
+      localStorage.setItem("guata-sidebar-theme", preset);
+    } catch {
+      /* navegador sem armazenamento */
+    }
   }, [theme?.effective]);
 
   return (

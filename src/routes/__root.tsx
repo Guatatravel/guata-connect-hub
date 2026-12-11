@@ -128,8 +128,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        <script
+          // Aplica a cor do menu salva antes da tela aparecer (evita piscar a cor padrão).
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('guata-sidebar-theme');if(t)document.documentElement.setAttribute('data-sidebar-theme',t)}catch(e){}",
+          }}
+        />
         <HeadContent />
       </head>
       <body>

@@ -78,6 +78,8 @@ export function InstagramChannelSettings() {
         if (cancelled) return;
         if (result.status === "ready") {
           setAccounts(result.accounts);
+          if (result.accounts.length === 0) toast.error("Nenhuma conta do Instagram Business ligada a uma Página foi encontrada.");
+          else toast.info("Autorização recebida. Escolha abaixo qual Instagram conectar.");
           setConnecting(false);
           cancelled = true;
         } else if (result.status === "error") {
@@ -208,6 +210,35 @@ export function InstagramChannelSettings() {
         </CardHeader>
       </Card>
 
+      {(() => {
+        const steps = [
+          { ok: data.hasToken, label: "Instagram conectado pelo Facebook" },
+          { ok: form.whatsappNumber.replace(/\D/g, "").length >= 10, label: "Número do WhatsApp preenchido (para o link do Direct)" },
+          { ok: form.enabled, label: "Ponte ligada" },
+        ];
+        const pending = steps.filter((st) => !st.ok);
+        return (
+          <Card className={pending.length ? "border-amber-400/60" : "border-emerald-500/50"}>
+            <CardHeader>
+              <CardTitle>{pending.length ? "Falta pouco para o bot responder" : "Pronto para responder comentários"}</CardTitle>
+              <CardDescription>
+                O bot só responde quando os três itens estão ok e a Meta envia o aviso de comentário (no app da Meta, Webhooks → Instagram → campo “comments” assinado).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-1 text-sm">
+                {steps.map((st) => (
+                  <li key={st.label} className={st.ok ? "text-emerald-700" : "text-amber-700"}>
+                    {st.ok ? "✓" : "•"} {st.label}
+                  </li>
+                ))}
+              </ul>
+              {pending.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Depois de ajustar, clique em Salvar no fim da página.</p>}
+            </CardContent>
+          </Card>
+        );
+      })()}
+
       <Card>
         <CardHeader>
           <CardTitle>Conexão</CardTitle>
@@ -224,7 +255,7 @@ export function InstagramChannelSettings() {
           </div>
           {!data.facebookReady && <p className="text-sm text-muted-foreground">A conexão pelo Facebook aguarda a configuração do aplicativo Meta.</p>}
           {accounts.length > 0 && <div className="space-y-2">
-            <Label>Selecione o Instagram da agência</Label>
+            <Label>Último passo: clique no Instagram da agência para concluir</Label>
             {accounts.map(account => <Button key={account.id} variant="outline" className="w-full justify-start h-auto whitespace-normal text-left py-3" disabled={disabled} onClick={() => selectAccount(account.id)}>{account.name}</Button>)}
           </div>}
           {data.canEdit && (

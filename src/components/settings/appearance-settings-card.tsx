@@ -20,6 +20,11 @@ import { cn } from "@/lib/utils";
 
 function applySidebarTheme(preset: SidebarPreset) {
   document.documentElement.setAttribute("data-sidebar-theme", preset);
+  try {
+    localStorage.setItem("guata-sidebar-theme", preset);
+  } catch {
+    /* navegador sem armazenamento */
+  }
 }
 
 export function AppearanceSettingsCard() {

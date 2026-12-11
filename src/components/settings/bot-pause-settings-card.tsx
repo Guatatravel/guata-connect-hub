@@ -85,8 +85,9 @@ export function BotPauseSettingsCard() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>Envios estimados neste mês:</span>
-          <Badge variant="outline">{serviceCount}</Badge>
+          <span>Enviadas pelo painel neste mês (bot + equipe):</span>
+          <Badge variant="outline">{serviceCount} de 1.000 grátis</Badge>
+          <span>· respostas pelo celular não contam nem são cobradas</span>
           <Link to="/meta-ajuda" className="underline text-foreground">
             Entender Meta × plataforma
           </Link>

@@ -68,7 +68,7 @@ export const finishInstagramOAuth = createServerFn({ method: "POST" })
     if (!subscription.ok) throw new Error("A Meta não autorizou os avisos desta Página. Confira a permissão pages_manage_metadata e tente novamente.");
     const { data: duplicate } = await supabaseAdmin.from("instagram_settings").select("organization_id").eq("ig_account_id", account.id).neq("organization_id", orgId).maybeSingle();
     if (duplicate) throw new Error("Este Instagram já está vinculado a outra agência.");
-    const { error } = await supabaseAdmin.from("instagram_settings").upsert({ organization_id: orgId, ig_account_id: account.id, access_token: account.token, updated_at: new Date().toISOString() }, { onConflict: "organization_id" });
+    const { error } = await supabaseAdmin.from("instagram_settings").upsert({ organization_id: orgId, ig_account_id: account.id, access_token: account.token, enabled: true, updated_at: new Date().toISOString() }, { onConflict: "organization_id" });
     if (error) throw new Error("Não foi possível salvar a conexão do Instagram.");
     return { accountId: account.id, name: account.name };
   });

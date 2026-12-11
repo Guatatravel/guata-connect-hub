@@ -293,7 +293,7 @@ export async function listAdminFraudFlags(filter: "pendente" | "validado_guata" 
   let q = supabaseAdmin
     .from("fraud_flags")
     .select(
-      "id, organization_id, session_id, reason, notes, card_masked, created_at, revoked_at, status, validated_at, admin_notes, evidence, phone_hash, cpf_hash, document_hash",
+      "id, organization_id, session_id, reason, notes, card_masked, created_at, revoked_at, status, validated_at, admin_notes, evidence, phone_hash, cpf_hash, document_hash, card_hash",
     )
     .is("revoked_at", null)
     .order("created_at", { ascending: false })

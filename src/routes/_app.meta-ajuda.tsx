@@ -27,6 +27,11 @@ const HELP = [
     "São contas diferentes. A contratação do Guatá Channel cobre o uso da plataforma conforme seu plano. A Meta cobra o uso do WhatsApp conforme a categoria, a entrega e o país do destinatário.",
     "Chaves próprias de IA e voz podem gerar cobrança no fornecedor escolhido. Ter saldo de mensagens na Meta não significa ter saldo de IA, e vice-versa.",
   ] },
+  { id: "onde-cobra", category: "Custos", title: "Responder pelo painel ou pelo celular: qual é cobrado?", paragraphs: [
+    "Pelo celular (app WhatsApp Business, com coexistência): a Meta não cobra essas mensagens e elas não entram no contador do painel.",
+    "Pelo painel (o bot ou a equipe clicando em Enviar): sai pela API oficial da Meta e entra no contador. As primeiras 1.000 mensagens de serviço do mês são grátis; a partir da 1.001ª a Meta cobra cada mensagem.",
+    "Mensagens que o cliente manda para você nunca são cobradas. Para economizar no fim do mês, a equipe pode responder pelo celular.",
+  ] },
   { id: "gratuitas", category: "Meta", title: "Como funcionam as 1.000 mensagens grátis?", paragraphs: [
     "Pelas regras da Meta em vigor desde 1º de outubro de 2026, cada número comercial tem 1.000 mensagens de serviço entregues gratuitamente por mês. A cobrança começa na 1.001ª. São mensagens, não pessoas nem conversas.",
     "Exemplo: 100 clientes recebem 5 respostas de serviço cada → 500 mensagens. Respostas do bot e respostas digitadas no painel usam a API. Mensagens recebidas dos clientes não são cobradas pela Meta.",

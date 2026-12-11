@@ -255,15 +255,33 @@ export function ChatTimeline({
                 </div>
               )}
               {m.mediaKind === "document" && m.mediaUrl && (
-                <a
-                  href={m.mediaUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2 text-sm text-[#027eb5]"
-                >
-                  <FileText className="h-4 w-4 shrink-0" />
-                  {m.mediaFilename ?? "PDF / documento"}
-                </a>
+                <div className="w-full max-w-xs overflow-hidden rounded-md border border-black/10 bg-white/70">
+                  {(m.mediaMime === "application/pdf" ||
+                    (m.mediaFilename ?? "").toLowerCase().endsWith(".pdf")) && (
+                    <iframe
+                      src={`${m.mediaUrl}#toolbar=0&view=FitH`}
+                      title={m.mediaFilename ?? "PDF"}
+                      className="h-48 w-full border-0 bg-white"
+                      loading="lazy"
+                    />
+                  )}
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 p-2">
+                    <FileText className="h-8 w-8 shrink-0 text-[#e5534b]" />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium text-[#111b21]">
+                        {m.mediaFilename ?? "Documento"}
+                      </div>
+                      <div className="flex gap-3 text-xs">
+                        <a href={m.mediaUrl} target="_blank" rel="noreferrer" className="text-[#027eb5]">
+                          Abrir
+                        </a>
+                        <a href={m.mediaUrl} download={m.mediaFilename ?? true} className="text-[#027eb5]">
+                          Baixar
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               )}
               {showText && (
                 <div
