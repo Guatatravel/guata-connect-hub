@@ -166,6 +166,7 @@ export interface DashboardStats {
 }
 
 export interface ChannelSettings {
+  organizationId?: string | null;
   metaStatus: "conectado" | "desconectado";
   metaConfiguredDescubra: boolean;
   metaConfiguredViagens: boolean;
