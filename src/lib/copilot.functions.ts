@@ -47,12 +47,8 @@ export const askCopilot = createServerFn({ method: "POST" })
     const { quotePromptRules } = await import("@/lib/quote-format");
     const { organizationId } = await assertSessionBelongsToUserOrg(context.userId, data.sessionId);
     const validity = await quoteValidityForOrg(organizationId);
-    const { data: msgs } = await supabaseAdmin
-      .from("messages")
-      .select("author, text")
-      .eq("session_id", data.sessionId)
-      .order("created_at", { ascending: true })
-      .limit(200);
+    const { loadRecentSessionMessages } = await import("@/lib/recent-session-messages.server");
+    const msgs = await loadRecentSessionMessages(supabaseAdmin, data.sessionId, 200);
     const transcript = (msgs ?? [])
       .filter((m) => m.author !== "system")
       .map((m) => `${m.author === "user" ? "Cliente" : m.author === "bot" ? "Guatá (IA)" : "Consultor"}: ${m.text}`)

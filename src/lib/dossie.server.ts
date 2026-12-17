@@ -4,6 +4,7 @@
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { chatForOrganization } from "@/lib/ai-quota.server";
+import { loadRecentSessionMessages } from "@/lib/recent-session-messages.server";
 
 export interface Dossie {
   resumo: string;
@@ -16,12 +17,7 @@ export interface Dossie {
 }
 
 export async function generateDossie(sessionId: string): Promise<Dossie | null> {
-  const { data: msgs } = await supabaseAdmin
-    .from("messages")
-    .select("author, text")
-    .eq("session_id", sessionId)
-    .order("created_at", { ascending: true })
-    .limit(200);
+  const msgs = await loadRecentSessionMessages(supabaseAdmin, sessionId, 200);
   if (!msgs || msgs.length === 0) return null;
 
   const { data: sess } = await supabaseAdmin

@@ -1,4 +1,5 @@
 import { markAttentionSeen } from "@/lib/attention.shared";
+import { loadRecentSessionMessages } from "@/lib/recent-session-messages.server";
 import type { TriagemStatus } from "@/types/guata";
 /**
  * Server functions do painel operacional Guatá Channel.
@@ -627,12 +628,8 @@ export const fetchConversation = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!s) return null;
     const intake = (s.intake_data ?? {}) as Record<string, unknown>;
-    const { data: msgs } = await supabaseAdmin
-      .from("messages")
-      .select("id, author, text, created_at, metadata")
-      .eq("session_id", data.id)
-      .order("created_at", { ascending: true });
-    const messages = await mapMessagesForPanel(msgs ?? []);
+    const msgs = await loadRecentSessionMessages(supabaseAdmin, data.id);
+    const messages = await mapMessagesForPanel(msgs);
     const assignedToName = await resolveStaffName(s.assigned_to);
     return {
       id: s.id,

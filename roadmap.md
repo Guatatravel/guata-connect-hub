@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Validar correção do histórico recente ao reabrir conversas com mais de 1.000 mensagens (abrir, sair/voltar e atualizar)
+
 - [x] Corrigir os quatro erros de tipos reportados nos links de Configurações e modelos WhatsApp
 
 - [x] Suavizar cores e padronizar letras sem serifa
